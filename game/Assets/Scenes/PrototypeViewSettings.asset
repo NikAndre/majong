@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e62ab91ac932ad4bb4bab8dd30edb99, type: 3}
+  m_Name: PrototypeViewSettings
+  m_EditorClassIdentifier: TileMatch.Game::TileMatch.Game.ViewSettings
+  _flightDuration: 0.25
+  _shiftDuration: 0.12
+  _openDuration: 0.18
+  _burnDuration: 0.22
+  _flipDuration: 0.2
+  _shakeDuration: 0.18
+  _endScreenDelay: 0.35
+  _closedBrightness: 0.65
+  _tileGap: 0.06
+  _layerOffset: {x: -0.06, y: 0.08}
+  _shadowOffset: {x: 0.035, y: -0.05}
+  _tapLiftScale: 1.1
+  _hudBand: 0.08
+  _trayBand: 0.15
+  _sideMargin: 0.03
+  _maxTileWidthShare: 0.24
+  _background: {r: 0.16, g: 0.27, b: 0.33, a: 1}
+  _tileFace: {r: 1, g: 0.97, b: 0.88, a: 1}
+  _tileBack: {r: 0.36, g: 0.45, b: 0.62, a: 1}
+  _shadow: {r: 0, g: 0, b: 0, a: 0.35}
+  _trayPanel: {r: 0.1, g: 0.17, b: 0.21, a: 1}
+  _traySlot: {r: 0.22, g: 0.33, b: 0.39, a: 1}
+  _ice: {r: 0.72, g: 0.9, b: 1, a: 0.55}
+  _lock: {r: 0.25, g: 0.2, b: 0.15, a: 0.95}

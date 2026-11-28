@@ -1,0 +1,6 @@
+# Этап 1 — выбор стиля (28.11.2026)
+Вариант стиля: B (light snow dusting, chunky rounded shapes, big simple forms) — подтверждён владельцем 28.11
+Эталон: reference.png = подарок, вариант B, картинка 4
+Midjourney job: 137f5ff6-8c1c-4cbd-bb38-68de56e9e561, index 3
+Seed: 1001
+Версия MJ: 8.2 (web, тариф Basic, генерации публичные)
