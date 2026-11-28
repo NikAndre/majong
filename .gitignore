@@ -1,0 +1,52 @@
+# Unity-проект лежит в game/ (создаётся через Unity Hub)
+/game/[Ll]ibrary/
+/game/[Tt]emp/
+/game/[Oo]bj/
+/game/[Bb]uild/
+/game/[Bb]uilds/
+/game/[Ll]ogs/
+/game/[Uu]ser[Ss]ettings/
+/game/[Mm]emoryCaptures/
+/game/[Rr]ecordings/
+/game/ServerData/
+
+# Сгенерированные Unity / IDE файлы
+/game/.vs/
+/game/.vscode/
+/game/.idea/
+/game/.utmp/
+/game/*.csproj
+/game/*.sln
+/game/*.slnx
+/game/*.suo
+/game/*.user
+/game/*.userprefs
+/game/*.pidb
+/game/*.booproj
+/game/*.svd
+/game/*.pdb
+/game/*.mdb
+/game/*.opendb
+/game/*.VC.db
+/game/sysinfo.txt
+/game/mono_crash.*
+
+# Сборки и ключи подписи — никогда в репозиторий
+*.apk
+*.aab
+*.keystore
+*.jks
+/game/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/game/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Addressables: локальные сборки бандлов
+/game/[Aa]ssets/AddressableAssetsData/*/*.bin*
+
+# Секреты и локальные настройки Claude Code
+.env
+.claude/settings.local.json
+
+# Системное
+.DS_Store
+Thumbs.db
+~$*

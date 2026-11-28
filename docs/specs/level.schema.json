@@ -1,0 +1,470 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tile-match:schema:level:1",
+  "title": "Tile Match: уровень, schemaVersion 1",
+  "description": "Формат файла уровня. Описание полей и правила, которые JSON Schema не выражает (кратность 3, перекрытия в слое, решаемость и т. д.), — в docs/specs/level-schema.md. При расхождении прав md; схему чинят под него.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "revision", "number", "difficulty", "kinds", "tiles"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Путь к этой схеме для подсветки в IDE. Движок игнорирует, в удалённый конфиг не попадает.",
+      "type": "string"
+    },
+    "schemaVersion": { "description": "Версия формата. Этот файл описывает только версию 1.", "const": 1 },
+    "id": {
+      "description": "Постоянный идентификатор уровня. Не меняется никогда: на него ссылаются сохранения, аналитика и удалённый конфиг.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 32
+    },
+    "revision": {
+      "description": "Ревизия содержимого. +1 при каждом изменении опубликованного уровня, кроме $schema и editor. Из двух копий с одним id играется та, у которой revision больше.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "number": {
+      "description": "Порядковый номер в последовательности: в последовательности пака, если задан pack, иначе в общей.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999
+    },
+    "pack": {
+      "description": "Привязка к паку (id из pack.json). Нет поля — уровень общий и играется со скином выбранного пака.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]{1,31}$"
+    },
+    "difficulty": {
+      "description": "Ступень на «пиле» сложности. hard — показывается игроку меткой «Сложный»; не ставится при cannotLose: true и tutorial.",
+      "enum": ["easy", "medium", "hard"]
+    },
+    "cannotLose": {
+      "description": "Проиграть невозможно при любых ходах. Валидатор обязан это доказать. Несовместим с difficulty: hard.",
+      "type": "boolean",
+      "default": false
+    },
+    "tutorial": { "$ref": "#/$defs/tutorial" },
+    "requires": {
+      "description": "Механики, меняющие правила, которые использует уровень. Клиент, не знающий хотя бы одну, уровень не загружает.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/ruleFeature" },
+      "uniqueItems": true,
+      "default": []
+    },
+    "goal": { "$ref": "#/$defs/goal", "default": { "type": "clearBoard" } },
+    "kinds": { "$ref": "#/$defs/kinds" },
+    "tiles": {
+      "description": "Плитки поля. Индекс в массиве — id плитки внутри уровня. Порядок канонический: z, затем y, затем x по возрастанию.",
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 300,
+      "items": { "$ref": "#/$defs/tile" }
+    },
+    "shape": {
+      "description": "Тег фигурной раскладки (tree, catFace, cake...). Только для каталога, аналитики и проверок; движок по нему не ветвится.",
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]{0,31}$"
+    },
+    "illustration": { "$ref": "#/$defs/illustration" },
+    "combo": { "$ref": "#/$defs/combo" },
+    "links": {
+      "$comment": "ЗАРЕЗЕРВИРОВАНО: «Склеенная пара». Правила не определены, валидатор v1 отклоняет уровень с этим полем.",
+      "description": "Связи между плитками.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/link" }
+    },
+    "sideStacks": {
+      "$comment": "ЗАРЕЗЕРВИРОВАНО: «Боковая стопка». Формат элемента не определён, валидатор v1 отклоняет уровень с этим полем.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "liveBackground": {
+      "$comment": "ЗАРЕЗЕРВИРОВАНО: «Живой фон». Косметика, клиент без поддержки игнорирует. Формат не определён.",
+      "type": "object"
+    },
+    "editor": {
+      "description": "Служебные данные редактора и генератора. Движок игнорирует, в удалённый конфиг не попадает.",
+      "type": "object",
+      "properties": {
+        "generator": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "version": { "type": "string" },
+            "seed": { "type": "integer", "minimum": 0 },
+            "params": { "type": "object" }
+          }
+        },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "Закрепление иконок допустимо только у уровня, привязанного к паку.",
+      "if": {
+        "type": "object",
+        "required": ["kinds"],
+        "properties": { "kinds": { "type": "object", "required": ["pins"] } }
+      },
+      "then": { "required": ["pack"] }
+    },
+    {
+      "description": "«Сложный» уровень не бывает непроигрываемым или обучающим.",
+      "if": {
+        "type": "object",
+        "anyOf": [
+          { "type": "object", "required": ["tutorial"], "properties": { "tutorial": { "type": "object" } } },
+          { "type": "object", "required": ["cannotLose"], "properties": { "cannotLose": { "const": true } } }
+        ]
+      },
+      "then": { "type": "object", "properties": { "difficulty": { "enum": ["easy", "medium"] } } }
+    },
+    { "if": { "$ref": "#/$defs/usesIce" }, "then": { "$ref": "#/$defs/declaresIce" } },
+    { "if": { "$ref": "#/$defs/declaresIce" }, "then": { "$ref": "#/$defs/usesIce" } },
+    { "if": { "$ref": "#/$defs/usesHidden" }, "then": { "$ref": "#/$defs/declaresHidden" } },
+    { "if": { "$ref": "#/$defs/declaresHidden" }, "then": { "$ref": "#/$defs/usesHidden" } },
+    { "if": { "$ref": "#/$defs/usesLock" }, "then": { "$ref": "#/$defs/declaresLock" } },
+    { "if": { "$ref": "#/$defs/declaresLock" }, "then": { "$ref": "#/$defs/usesLock" } },
+    { "if": { "$ref": "#/$defs/usesBomb" }, "then": { "$ref": "#/$defs/declaresBomb" } },
+    { "if": { "$ref": "#/$defs/declaresBomb" }, "then": { "$ref": "#/$defs/usesBomb" } },
+    { "if": { "$ref": "#/$defs/usesOrder" }, "then": { "$ref": "#/$defs/declaresOrder" } },
+    { "if": { "$ref": "#/$defs/declaresOrder" }, "then": { "$ref": "#/$defs/usesOrder" } },
+    { "if": { "$ref": "#/$defs/usesGlue" }, "then": { "$ref": "#/$defs/declaresGlue" } },
+    { "if": { "$ref": "#/$defs/declaresGlue" }, "then": { "$ref": "#/$defs/usesGlue" } },
+    { "if": { "$ref": "#/$defs/usesSideStack" }, "then": { "$ref": "#/$defs/declaresSideStack" } },
+    { "if": { "$ref": "#/$defs/declaresSideStack" }, "then": { "$ref": "#/$defs/usesSideStack" } }
+  ],
+  "$defs": {
+    "kindIndex": {
+      "description": "Вид плитки: абстрактный слот 0..kinds.count-1, а не иконка.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 14
+    },
+    "tileIndex": {
+      "description": "Индекс плитки в массиве tiles.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 299
+    },
+    "ruleFeature": {
+      "description": "Механики, меняющие правила. bomb, glue, sideStack зарезервированы.",
+      "enum": ["ice", "hidden", "lock", "order", "bomb", "glue", "sideStack"]
+    },
+    "tile": {
+      "type": "object",
+      "required": ["x", "y", "z", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "description": "Левый край, в полуплитках, вправо.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "y": {
+          "description": "Верхний край, в полуплитках, вниз.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "z": {
+          "description": "Слой, 0 — нижний.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "kind": { "$ref": "#/$defs/kindIndex" },
+        "mods": { "$ref": "#/$defs/mods" }
+      }
+    },
+    "mods": {
+      "description": "Модификаторы плитки, ключ — id модификатора. Пустой объект запрещён: нет модификаторов — нет поля.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "ice": {
+          "description": "Ледяная плитка: первый тап разбивает лёд, второй берёт плитку.",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "hidden": {
+          "description": "Скрытая «?»: рубашкой вверх, пока закрыта; переворачивается в момент, когда становится открытой.",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "lock": {
+          "description": "Замок: плитку нельзя взять, пока не сгорела тройка вида keyKind.",
+          "type": "object",
+          "required": ["keyKind"],
+          "additionalProperties": false,
+          "properties": { "keyKind": { "$ref": "#/$defs/kindIndex" } }
+        },
+        "bomb": {
+          "$comment": "ЗАРЕЗЕРВИРОВАНО: «Бомба с таймером». Поля не определены, валидатор v1 отклоняет.",
+          "type": "object"
+        }
+      }
+    },
+    "goal": {
+      "description": "Цель уровня. Нет поля — clearBoard.",
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        { "properties": { "type": { "const": "clearBoard" } }, "additionalProperties": false },
+        {
+          "required": ["items"],
+          "properties": {
+            "type": { "const": "order" },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["kind", "triples"],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": { "$ref": "#/$defs/kindIndex" },
+                  "triples": { "type": "integer", "minimum": 1, "maximum": 20 }
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "kinds": {
+      "type": "object",
+      "required": ["count", "seed"],
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "description": "Число видов плиток в уровне (сколько иконок пака он берёт).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "seed": {
+          "description": "Сид сопоставления видов иконкам пака. Фиксирует только выбор иконок, не раскладку и не виды плиток.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pins": {
+          "description": "Закрепление вида за конкретной иконкой пака (только при заданном pack).",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 15,
+          "items": {
+            "type": "object",
+            "required": ["kind", "icon"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "$ref": "#/$defs/kindIndex" },
+              "icon": {
+                "description": "id иконки из pack.json.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tutorial": {
+      "description": "Обучающий уровень: какую тему вводит и куда показывает рука-указатель.",
+      "type": "object",
+      "required": ["topic"],
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "enum": [
+            "basics",
+            "layers",
+            "tray",
+            "boosters",
+            "combo",
+            "ice",
+            "hidden",
+            "lock",
+            "order",
+            "bomb",
+            "glue",
+            "sideStack"
+          ]
+        },
+        "steps": {
+          "description": "Шаги руки-указателя по порядку. Нет поля — рука показывает ход подсказки.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": { "$ref": "#/$defs/tutorialStep" }
+        }
+      }
+    },
+    "tutorialStep": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["tile"],
+          "additionalProperties": false,
+          "properties": { "tile": { "$ref": "#/$defs/tileIndex" } }
+        },
+        {
+          "type": "object",
+          "required": ["booster"],
+          "additionalProperties": false,
+          "properties": { "booster": { "enum": ["undo", "shuffle", "hint", "extraSlot"] } }
+        }
+      ]
+    },
+    "illustration": {
+      "description": "Картинка под плитками: иллюстрация пака проступает там, где на поле не осталось плиток.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variant": {
+          "description": "Индекс иллюстрации в pack.json; берётся по модулю их числа.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15,
+          "default": 0
+        },
+        "mask": {
+          "description": "footprint — только под силуэтом раскладки; bounds — весь прямоугольник поля.",
+          "enum": ["footprint", "bounds"],
+          "default": "footprint"
+        }
+      }
+    },
+    "combo": {
+      "description": "Комбо-серия. Награды и эффекты — в удалённом конфиге, не в уровне.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean", "default": true } }
+    },
+    "link": {
+      "$comment": "ЗАРЕЗЕРВИРОВАНО: «Склеенная пара».",
+      "type": "object",
+      "required": ["type", "tiles"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["glue"] },
+        "tiles": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/tileIndex" } }
+      }
+    },
+    "usesIce": {
+      "type": "object",
+      "required": ["tiles"],
+      "properties": {
+        "tiles": {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "required": ["mods"],
+            "properties": { "mods": { "type": "object", "required": ["ice"] } }
+          }
+        }
+      }
+    },
+    "usesHidden": {
+      "type": "object",
+      "required": ["tiles"],
+      "properties": {
+        "tiles": {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "required": ["mods"],
+            "properties": { "mods": { "type": "object", "required": ["hidden"] } }
+          }
+        }
+      }
+    },
+    "usesLock": {
+      "type": "object",
+      "required": ["tiles"],
+      "properties": {
+        "tiles": {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "required": ["mods"],
+            "properties": { "mods": { "type": "object", "required": ["lock"] } }
+          }
+        }
+      }
+    },
+    "usesBomb": {
+      "type": "object",
+      "required": ["tiles"],
+      "properties": {
+        "tiles": {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "required": ["mods"],
+            "properties": { "mods": { "type": "object", "required": ["bomb"] } }
+          }
+        }
+      }
+    },
+    "usesOrder": {
+      "type": "object",
+      "required": ["goal"],
+      "properties": { "goal": { "type": "object", "required": ["type"], "properties": { "type": { "const": "order" } } } }
+    },
+    "usesGlue": {
+      "type": "object",
+      "required": ["links"],
+      "properties": {
+        "links": {
+          "type": "array",
+          "contains": { "type": "object", "required": ["type"], "properties": { "type": { "const": "glue" } } }
+        }
+      }
+    },
+    "usesSideStack": { "type": "object", "required": ["sideStacks"] },
+    "declaresIce": {
+      "type": "object",
+      "required": ["requires"],
+      "properties": { "requires": { "type": "array", "contains": { "const": "ice" } } }
+    },
+    "declaresHidden": {
+      "type": "object",
+      "required": ["requires"],
+      "properties": { "requires": { "type": "array", "contains": { "const": "hidden" } } }
+    },
+    "declaresLock": {
+      "type": "object",
+      "required": ["requires"],
+      "properties": { "requires": { "type": "array", "contains": { "const": "lock" } } }
+    },
+    "declaresBomb": {
+      "type": "object",
+      "required": ["requires"],
+      "properties": { "requires": { "type": "array", "contains": { "const": "bomb" } } }
+    },
+    "declaresOrder": {
+      "type": "object",
+      "required": ["requires"],
+      "properties": { "requires": { "type": "array", "contains": { "const": "order" } } }
+    },
+    "declaresGlue": {
+      "type": "object",
+      "required": ["requires"],
+      "properties": { "requires": { "type": "array", "contains": { "const": "glue" } } }
+    },
+    "declaresSideStack": {
+      "type": "object",
+      "required": ["requires"],
+      "properties": { "requires": { "type": "array", "contains": { "const": "sideStack" } } }
+    }
+  }
+}
