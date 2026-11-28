@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../docs/specs/level.schema.json",
+  "schemaVersion": 1,
+  "id": "main-0002",
+  "revision": 1,
+  "number": 2,
+  "difficulty": "easy",
+  "cannotLose": true,
+  "tutorial": { "topic": "layers", "steps": [{ "tile": 9 }, { "tile": 0 }, { "tile": 10 }] },
+  "goal": { "type": "clearBoard" },
+  "kinds": { "count": 3, "seed": 15939 },
+  "combo": { "enabled": false },
+  "tiles": [
+    { "x": 0, "y": 0, "z": 0, "kind": 0 },
+    { "x": 2, "y": 0, "z": 0, "kind": 2 },
+    { "x": 4, "y": 0, "z": 0, "kind": 1 },
+    { "x": 0, "y": 2, "z": 0, "kind": 2 },
+    { "x": 2, "y": 2, "z": 0, "kind": 2 },
+    { "x": 4, "y": 2, "z": 0, "kind": 2 },
+    { "x": 0, "y": 4, "z": 0, "kind": 1 },
+    { "x": 2, "y": 4, "z": 0, "kind": 2 },
+    { "x": 4, "y": 4, "z": 0, "kind": 2 },
+    { "x": 1, "y": 1, "z": 1, "kind": 0 },
+    { "x": 3, "y": 1, "z": 1, "kind": 0 },
+    { "x": 2, "y": 3, "z": 1, "kind": 1 }
+  ],
+  "editor": {
+    "generator": { "name": "template-layers", "seed": 2012351 },
+    "notes": "обучение layers"
+  }
+}

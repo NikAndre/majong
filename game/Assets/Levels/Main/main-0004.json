@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../../docs/specs/level.schema.json",
+  "schemaVersion": 1,
+  "id": "main-0004",
+  "revision": 1,
+  "number": 4,
+  "difficulty": "easy",
+  "cannotLose": true,
+  "goal": { "type": "clearBoard" },
+  "kinds": { "count": 3, "seed": 31777 },
+  "tiles": [
+    { "x": 0, "y": 0, "z": 0, "kind": 0 },
+    { "x": 2, "y": 0, "z": 0, "kind": 0 },
+    { "x": 4, "y": 0, "z": 0, "kind": 2 },
+    { "x": 6, "y": 0, "z": 0, "kind": 0 },
+    { "x": 0, "y": 2, "z": 0, "kind": 0 },
+    { "x": 2, "y": 2, "z": 0, "kind": 2 },
+    { "x": 4, "y": 2, "z": 0, "kind": 1 },
+    { "x": 6, "y": 2, "z": 0, "kind": 0 },
+    { "x": 0, "y": 4, "z": 0, "kind": 0 },
+    { "x": 2, "y": 4, "z": 0, "kind": 1 },
+    { "x": 4, "y": 4, "z": 0, "kind": 2 },
+    { "x": 6, "y": 4, "z": 0, "kind": 2 },
+    { "x": 1, "y": 1, "z": 1, "kind": 2 },
+    { "x": 3, "y": 1, "z": 1, "kind": 0 },
+    { "x": 5, "y": 1, "z": 1, "kind": 1 },
+    { "x": 0, "y": 3, "z": 1, "kind": 2 },
+    { "x": 3, "y": 3, "z": 1, "kind": 0 },
+    { "x": 6, "y": 3, "z": 1, "kind": 0 }
+  ],
+  "editor": {
+    "generator": { "name": "lemma", "seed": 4012357, "params": "silhouette=Rect;a=4;b=3;layers=2" },
+    "silhouette": "rect",
+    "notes": "cannotLose по лемме, 3 вида, Rect"
+  }
+}

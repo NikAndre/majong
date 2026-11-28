@@ -14,8 +14,9 @@ description: "Запуск Unity из командной строки: EditMode/
 ## Тесты
 ```
 "$UNITY" -batchmode -projectPath game -runTests -testPlatform EditMode \
-  -testResults reports/qa/editmode.xml -logFile reports/qa/unity-editmode.log
+  -testResults E:/projects/majong/reports/qa/editmode.xml -logFile E:/projects/majong/reports/qa/unity-editmode.log
 ```
+- Пути в `-testResults` и `-logFile` — только абсолютные: Unity считает `-testResults` от папки проекта, а `-logFile` — от текущей папки, относительные пути уводят файлы мимо `reports/`.
 - Не добавляй `-quit` вместе с `-runTests` — Unity сам выйдет после тестов.
 - `-testPlatform PlayMode` — для PlayMode. Фильтр: `-testFilter "Namespace.Class"`.
 - Код выхода: 0 — все прошли, 2 — есть упавшие, иначе — ошибка запуска (смотри лог).
@@ -24,7 +25,7 @@ description: "Запуск Unity из командной строки: EditMode/
 ## Свой код из командной строки
 ```
 "$UNITY" -batchmode -quit -projectPath game -executeMethod TileMatch.LevelTools.SolverCli.Run \
-  -logFile reports/levels/solver.log -- <свои аргументы>
+  -logFile E:/projects/majong/reports/levels/solver.log -- <свои аргументы>
 ```
 - Метод — `public static void` в Editor-сборке. Аргументы после `--` читай через `System.Environment.GetCommandLineArgs()`.
 - Ошибку сообщай через `EditorApplication.Exit(1)`, иначе batchmode вернёт 0.

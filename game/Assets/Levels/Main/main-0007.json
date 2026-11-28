@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../docs/specs/level.schema.json",
+  "schemaVersion": 1,
+  "id": "main-0007",
+  "revision": 1,
+  "number": 7,
+  "difficulty": "easy",
+  "cannotLose": true,
+  "goal": { "type": "clearBoard" },
+  "kinds": { "count": 4, "seed": 55534 },
+  "tiles": [
+    { "x": 1, "y": 0, "z": 0, "kind": 2 },
+    { "x": 5, "y": 0, "z": 0, "kind": 1 },
+    { "x": 9, "y": 0, "z": 0, "kind": 3 },
+    { "x": 0, "y": 2, "z": 0, "kind": 2 },
+    { "x": 2, "y": 2, "z": 0, "kind": 2 },
+    { "x": 4, "y": 2, "z": 0, "kind": 1 },
+    { "x": 6, "y": 2, "z": 0, "kind": 1 },
+    { "x": 8, "y": 2, "z": 0, "kind": 3 },
+    { "x": 10, "y": 2, "z": 0, "kind": 3 },
+    { "x": 1, "y": 1, "z": 1, "kind": 1 },
+    { "x": 5, "y": 1, "z": 1, "kind": 0 },
+    { "x": 9, "y": 1, "z": 1, "kind": 2 },
+    { "x": 1, "y": 1, "z": 2, "kind": 1 },
+    { "x": 5, "y": 1, "z": 2, "kind": 0 },
+    { "x": 9, "y": 1, "z": 2, "kind": 2 },
+    { "x": 1, "y": 1, "z": 3, "kind": 1 },
+    { "x": 5, "y": 1, "z": 3, "kind": 0 },
+    { "x": 9, "y": 1, "z": 3, "kind": 2 }
+  ],
+  "editor": {
+    "generator": { "name": "towers", "seed": 7012366, "params": "kinds=4;elements=2/2/2" },
+    "notes": "cannotLose перебором, 4 видов, башни 2/2/2"
+  }
+}

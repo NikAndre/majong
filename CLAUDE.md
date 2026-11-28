@@ -73,7 +73,7 @@ game/Assets/Packs/NewYear/
 - Сериализация: Force Text, Visible Meta Files. Каждый ассет коммитится вместе с `.meta`.
 - Тесты из командной строки (редактор с этим проектом должен быть закрыт):
   ```
-  "E:/unityInstals/6000.3.29f1/Editor/Unity.exe" -batchmode -projectPath game -runTests -testPlatform EditMode -testResults reports/qa/editmode.xml -logFile reports/qa/unity-editmode.log
+  "E:/unityInstals/6000.3.29f1/Editor/Unity.exe" -batchmode -projectPath game -runTests -testPlatform EditMode -testResults E:/projects/majong/reports/qa/editmode.xml -logFile E:/projects/majong/reports/qa/unity-editmode.log
   ```
 
 ## Стиль кода (C#)
@@ -90,7 +90,7 @@ game/Assets/Packs/NewYear/
 
 ## Арт
 
-- Инструменты: **Midjourney** и **Stable Diffusion**. У Midjourney нет API — генерацию запускает владелец по промптам art-director. Как делить работу между MJ и SD, решаем на паке «Новый год» (открытые вопросы 6a, 6b).
+- Инструменты: **Midjourney** (тариф Pro, генерации только в Stealth) и **Stable Diffusion в локальном ComfyUI** (`D:\AI\ComfyUI_windows_portable`, API `http://127.0.0.1:8188`). У Midjourney нет API — генерацию запускает владелец по промптам art-director. В ComfyUI art-director генерирует сам через `curl`, пока ComfyUI запущен. Как делить работу между MJ и SD, решаем на паке «Новый год» (вопрос 6b).
 - Стандарт плитки, иконки, фона, пайплайн и базовый промпт — в роадмапе, раздел «Стандарт арта плиток». Главный тест — иконку узнают за 0,5 с на самом плотном уровне, в том числе в ч/б.
 - Без текста, логотипов, чужих персонажей и брендов. В «Киберпанке» без оружия и без узнаваемого Cyberpunk 2077. В «Аниме» только свои персонажи, без откровенных образов и оружия.
 
@@ -121,7 +121,7 @@ game/Assets/Packs/NewYear/
 
 Отмечается только сделанное до конца; в ответе перечислить, что отмечено. Локальные xlsx/docx — устаревшие выгрузки, их не править. Агенты к таблицам в Claude доступа не имеют — отмечает основная сессия по их результатам.
 
-Доступ к файлам ограничивает хук `.claude/hooks/path-guard.mjs` (по `agent_type`). Bash хуком не ограничен: агенты с Bash (gameplay-engineer, level-designer, qa-reviewer, release-liveops) соблюдают свои папки по правилам. Основная сессия не ограничена.
+Доступ к файлам ограничивает хук `.claude/hooks/path-guard.mjs` (по `agent_type`). Bash хуком не ограничен для gameplay-engineer, level-designer, qa-reviewer и release-liveops — они соблюдают свои папки по правилам. У art-director Bash ограничен хуком: только одиночный `curl` к ComfyUI (127.0.0.1:8188), файлы — только в `game/Assets/Packs/`. Основная сессия не ограничена.
 
 ## Git
 

@@ -50,3 +50,8 @@
 .DS_Store
 Thumbs.db
 ~$*
+
+# Рабочие результаты прогонов Unity (в отчёты выписываются итоговые числа)
+/reports/qa/*.xml
+/reports/qa/*.log
+/reports/levels/*.log

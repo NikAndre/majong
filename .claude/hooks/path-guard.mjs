@@ -25,6 +25,8 @@ const RULES = {
     write: ['game/Assets/Packs/', 'docs/specs/pack-manifest.md'],
     read: ['game/Assets/Packs/', 'docs/', 'reports/', 'store/', 'CLAUDE.md', '.claude/skills/'],
     denyExt: ['.cs', '.asmdef', '.asmref'],
+    // Bash — только curl к локальному ComfyUI; файлы (-o, @данные) — только внутри папки пака
+    bash: { curlHosts: ['127.0.0.1:8188', 'localhost:8188'], filesUnder: ['game/Assets/Packs/'] },
   },
   'qa-reviewer': {
     write: ['reports/qa/'],
@@ -40,6 +42,50 @@ const RULES = {
     ],
   },
 };
+
+// Разбор команды curl для агентов с правилом bash. null — команда разрешена, иначе текст причины.
+function checkCurl(cmd, rule, relPathFn, underFn) {
+  const c = String(cmd || '').trim();
+  if ((c.match(/"/g) || []).length % 2 || (c.match(/'/g) || []).length % 2) return 'незакрытые кавычки.';
+  const dq = [...c.matchAll(/"([^"]*)"/g)].map((x) => x[1]).join(' ');
+  if (/[`$\\]/.test(dq)) return 'внутри двойных кавычек запрещены ` $ и \\.';
+  const outside = c.replace(/"[^"]*"|'[^']*'/g, ' ');
+  if (/[;&|`<>\n\r$\\]/.test(outside)) return 'вне кавычек запрещены ; & | ` < > $ \\ и перенос строки — только одиночный вызов curl.';
+  const tokens = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  let m;
+  while ((m = re.exec(c))) tokens.push(m[1] ?? m[2] ?? m[3]);
+  if (tokens[0] !== 'curl' && tokens[0] !== 'curl.exe') return 'разрешён только curl.';
+  let urls = 0;
+  for (let i = 1; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (/^(-K|--config|-T|--upload-file|--proxy|-x|--unix-socket|--abstract-unix-socket|--connect-to|--resolve)$/.test(t)) {
+      return `ключ ${t} запрещён.`;
+    }
+    let file = null;
+    if (/^(-o|--output|--output-dir|-D|--dump-header|--trace|--trace-ascii|--stderr|-c|--cookie-jar)$/.test(t)) file = tokens[++i];
+    else if (/^-o./.test(t)) file = t.slice(2);
+    else if (/^(-d|--data|--data-binary|--data-raw|--data-urlencode|--json|-F|--form)$/.test(t)) {
+      const v = tokens[++i] || '';
+      const at = v.indexOf('@');
+      if (at >= 0 && !/^--data-raw$/.test(t)) file = v.slice(at + 1).replace(/;.*$/, '');
+    }
+    if (file !== null) {
+      const rel = relPathFn(file);
+      if (rel === null || !underFn(rel, rule.filesUnder)) return `файл "${file}" вне разрешённых папок (${rule.filesUnder.join(', ')}).`;
+      continue;
+    }
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(t) || /^(localhost|127\.0\.0\.1)/i.test(t)) {
+      urls++;
+      const hm = t.match(/^(?:https?:\/\/)?([^/?#]+)/i);
+      const host = hm ? hm[1].toLowerCase() : '';
+      if (!/^https?:\/\//i.test(t) && !/^(localhost|127\.0\.0\.1)/i.test(t)) return `протокол не разрешён: ${t}`;
+      if (!rule.curlHosts.includes(host)) return `адрес ${host} не разрешён. Разрешено: ${rule.curlHosts.join(', ')}.`;
+    }
+  }
+  if (urls === 0) return 'в команде нет адреса ComfyUI.';
+  return null;
+}
 
 const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set(['Read', 'Glob', 'Grep']);
@@ -86,6 +132,12 @@ function under(rel, prefixes) {
 function deny(msg) {
   process.stderr.write(`[path-guard] ${agent}: ${msg}\n`);
   process.exit(2);
+}
+
+if (tool === 'Bash' && rule.bash) {
+  const why = checkCurl(ti.command, rule.bash, relPath, under);
+  if (why) deny(`Bash: ${why}`);
+  process.exit(0);
 }
 
 if (WRITE_TOOLS.has(tool)) {

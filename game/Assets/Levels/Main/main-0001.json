@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../docs/specs/level.schema.json",
+  "schemaVersion": 1,
+  "id": "main-0001",
+  "revision": 1,
+  "number": 1,
+  "difficulty": "easy",
+  "cannotLose": true,
+  "tutorial": { "topic": "basics", "steps": [{ "tile": 0 }, { "tile": 5 }, { "tile": 7 }] },
+  "goal": { "type": "clearBoard" },
+  "kinds": { "count": 3, "seed": 8020 },
+  "combo": { "enabled": false },
+  "tiles": [
+    { "x": 0, "y": 0, "z": 0, "kind": 0 },
+    { "x": 2, "y": 0, "z": 0, "kind": 1 },
+    { "x": 4, "y": 0, "z": 0, "kind": 2 },
+    { "x": 0, "y": 2, "z": 0, "kind": 1 },
+    { "x": 2, "y": 2, "z": 0, "kind": 2 },
+    { "x": 4, "y": 2, "z": 0, "kind": 0 },
+    { "x": 0, "y": 4, "z": 0, "kind": 2 },
+    { "x": 2, "y": 4, "z": 0, "kind": 0 },
+    { "x": 4, "y": 4, "z": 0, "kind": 1 }
+  ],
+  "editor": {
+    "generator": { "name": "template-basics", "seed": 1012348 },
+    "notes": "обучение basics"
+  }
+}

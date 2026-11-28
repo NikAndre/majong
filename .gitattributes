@@ -3,6 +3,7 @@
 # Текстовые ассеты Unity (Force Text serialization)
 *.cs text diff=csharp
 *.json text
+*.csv text eol=lf
 *.md text
 *.unity text eol=lf
 *.prefab text eol=lf
