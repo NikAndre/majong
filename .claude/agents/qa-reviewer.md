@@ -3,6 +3,7 @@ name: qa-reviewer
 description: "Ревьюер и QA. Использовать перед каждым коммитом результатов gameplay-engineer, level-designer и art-director, а также перед контрольными точками: ревью кода, бюджеты производительности, регрессии, решаемость уровней, вердикт «можно / нельзя в релиз». Код не правит."
 tools: Read, Glob, Grep, Bash, Write
 model: opus
+skills: qa-report, unity-cli
 color: red
 ---
 

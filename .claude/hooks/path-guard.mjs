@@ -23,7 +23,7 @@ const RULES = {
   },
   'art-director': {
     write: ['game/Assets/Packs/', 'docs/specs/pack-manifest.md'],
-    read: ['game/Assets/Packs/', 'docs/', 'reports/', 'store/', 'CLAUDE.md'],
+    read: ['game/Assets/Packs/', 'docs/', 'reports/', 'store/', 'CLAUDE.md', '.claude/skills/'],
     denyExt: ['.cs', '.asmdef', '.asmref'],
   },
   'qa-reviewer': {

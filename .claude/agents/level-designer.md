@@ -3,6 +3,7 @@ name: level-designer
 description: "Дизайнер уровней. Использовать для генератора и редактора уровней, бот-солвера (1000 прогонов на уровень, % побед), кривой сложности «пилой», выпуска JSON уровней и таблицы уровень / % побед / сложность."
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
+skills: handoff-summary, unity-cli, level-authoring
 color: green
 ---
 

@@ -3,6 +3,7 @@ name: art-director
 description: "Арт-директор паков. Использовать для промптов Midjourney / Stable Diffusion, единого стиля пака, отбора генераций, теста читаемости иконок (сетка 24, ч/б, силуэты), манифеста пака и отчёта «какие иконки переделать». К коду C# доступа нет."
 tools: Read, Write, Edit, Glob, Grep, WebFetch, WebSearch
 model: sonnet
+skills: handoff-summary, pack-production
 color: pink
 ---
 

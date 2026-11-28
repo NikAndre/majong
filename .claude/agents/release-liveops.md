@@ -3,6 +3,7 @@ name: release-liveops
 description: "Релиз и live-ops. Использовать для интеграций Yandex Mobile Ads, платежей RuStore, AppMetrica, удалённого конфига, страницы в RuStore, календаря паков и событий, ответов на отзывы. Для текстов стора и ответов на отзывы вызывать с model haiku, для SDK — с моделью по умолчанию."
 tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch
 model: opus
+skills: handoff-summary, sdk-integration, store-copy
 color: orange
 ---
 

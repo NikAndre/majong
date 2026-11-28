@@ -3,6 +3,7 @@ name: gameplay-engineer
 description: "Unity/C# разработчик геймплея. Использовать для кода игры: лоток, слои, сгорание тройки, бустеры, второй шанс, система паков (Addressables), карта уровней, монеты, ежедневная награда, UI и обучение. Также — интерфейсы сервисов и их фейки."
 tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch
 model: opus
+skills: handoff-summary, unity-cli
 color: blue
 ---
 

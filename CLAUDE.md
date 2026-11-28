@@ -41,6 +41,7 @@ reports/
   qa/               отчёты и вердикты qa-reviewer
   levels/           таблица уровней: % побед бота, сложность (level-designer)
 store/              тексты, скриншоты, видео для страницы RuStore
+.claude/skills/     скиллы агентов (порядок работы, шаблоны): handoff-summary, unity-cli, qa-report, weekly-plan, level-authoring, pack-production, sdk-integration, store-copy, mark-done
 game/               Unity-проект (создаётся через Unity Hub, шаблон URP 2D)
   Assets/Scripts/Core/          правила игры на чистом C#, без UnityEngine
   Assets/Scripts/Game/          MonoBehaviour, вью, UI, обучение

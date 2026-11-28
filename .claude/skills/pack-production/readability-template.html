@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест читаемости пака</title>
+<style>
+  :root { --tile: 56px; --tile-color: #F6F0E2; --bg: #12233F; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: #fff; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; align-items: center; }
+  .row { margin-bottom: 20px; }
+  .row h2 { font-size: 13px; font-weight: 600; margin: 0 0 6px; opacity: .8; }
+  .grid { display: grid; grid-template-columns: repeat(8, var(--tile)); gap: 2px; }
+  .tile { width: var(--tile); height: var(--tile); border-radius: 14%; background: var(--tile-color);
+          box-shadow: 0 calc(var(--tile) * .09) 0 rgba(0,0,0,.35); display: grid; place-items: center; position: relative; }
+  .tile img { width: 72%; height: 72%; object-fit: contain; }
+  .gray img { filter: grayscale(1); }
+  .sil .tile { background: #fff; }
+  .sil img { filter: brightness(0); }
+  .tile span { position: absolute; bottom: -14px; font-size: 9px; opacity: 0; }
+  body.labels .tile span { opacity: .7; }
+  body.labels .grid { row-gap: 18px; }
+</style>
+</head>
+<body>
+<h1>Тест читаемости: <span id="pack"></span></h1>
+<div class="controls">
+  <label>Размер плитки, px <input id="size" type="number" min="24" max="128"></label>
+  <label>Цвет плитки <input id="tileColor" type="color"></label>
+  <label>Фон <input id="bgColor" type="color"></label>
+  <label><input id="labels" type="checkbox"> подписи</label>
+</div>
+<div class="row"><h2>Цвет</h2><div class="grid" id="color"></div></div>
+<div class="row gray"><h2>Ч/б</h2><div class="grid" id="gray"></div></div>
+<div class="row sil"><h2>Силуэт</h2><div class="grid" id="sil"></div></div>
+<script>
+  // art-director заполняет эти четыре константы
+  const PACK = 'NewYear';
+  const ICON_DIR = '../Icons/';
+  const TILE = 56;               // размер плитки в самом плотном уровне на экране 720p, px
+  const ICONS = [ /* 'christmas_tree.png', 'red_ball.png', ... все 24 */ ];
+  const COLORS = { tile: '#F6F0E2', bg: '#12233F' }; // плитка и фон пака
+
+  const root = document.documentElement;
+  document.getElementById('pack').textContent = PACK;
+  const size = document.getElementById('size');
+  const tileColor = document.getElementById('tileColor');
+  const bgColor = document.getElementById('bgColor');
+  size.value = TILE; tileColor.value = COLORS.tile; bgColor.value = COLORS.bg;
+  const apply = () => {
+    root.style.setProperty('--tile', size.value + 'px');
+    root.style.setProperty('--tile-color', tileColor.value);
+    root.style.setProperty('--bg', bgColor.value);
+  };
+  [size, tileColor, bgColor].forEach(el => el.addEventListener('input', apply));
+  document.getElementById('labels').addEventListener('change', e => document.body.classList.toggle('labels', e.target.checked));
+  for (const id of ['color', 'gray', 'sil']) {
+    const grid = document.getElementById(id);
+    for (const name of ICONS) {
+      const t = document.createElement('div'); t.className = 'tile';
+      const img = document.createElement('img'); img.src = ICON_DIR + name; img.alt = name;
+      const s = document.createElement('span'); s.textContent = name.replace(/\.png$/, '');
+      t.append(img, s); grid.append(t);
+    }
+  }
+  apply();
+</script>
+</body>
+</html>
