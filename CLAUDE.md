@@ -17,7 +17,7 @@ Triple tile match для RuStore. Релиз с паком «Новый год»
 | Параметр | Бюджет |
 |---|---|
 | Движок | Unity 6 LTS, URP 2D, IL2CPP, ARM64 |
-| Устройства | Android 7.0 (API 24)+, тест на 2 ГБ ОЗУ (телефон за 10–12 тыс. ₽) |
+| Устройства | Android 7.1 (API 25)+ — минимум Unity 6.3 (в роадмапе было 7.0/API 24), тест на 2 ГБ ОЗУ (телефон за 10–12 тыс. ₽) |
 | FPS | 60 на среднем, ≥ 45 на слабом |
 | Тап | визуальная реакция ≤ 50 мс, полёт в лоток 0,2–0,3 с |
 | Холодный старт | ≤ 5 с до игры |
@@ -68,12 +68,12 @@ game/Assets/Packs/NewYear/
 
 ## Unity
 
-- Проект в `game/`. Установлен Unity 6000.5.6f1 — до создания проекта проверить, что это LTS (открытый вопрос 3).
+- Проект в `game/`, создан из шаблона «Universal 2D» (URP + 2D Renderer). Редактор — **Unity 6.3 LTS, 6000.3.29f1**, `E:/unityInstals/6000.3.29f1/Editor/Unity.exe`. Unity 6.5 (6000.5), который тоже стоит, — не LTS, для проекта не использовать.
 - Ничего не трогать в `game/Library`, `Temp`, `Logs`, `UserSettings` и сгенерированных `.csproj`/`.sln`.
 - Сериализация: Force Text, Visible Meta Files. Каждый ассет коммитится вместе с `.meta`.
 - Тесты из командной строки (редактор с этим проектом должен быть закрыт):
   ```
-  "C:/Program Files/Unity/Hub/Editor/6000.5.6f1/Editor/Unity.exe" -batchmode -projectPath game -runTests -testPlatform EditMode -testResults reports/qa/editmode.xml -logFile reports/qa/unity-editmode.log
+  "E:/unityInstals/6000.3.29f1/Editor/Unity.exe" -batchmode -projectPath game -runTests -testPlatform EditMode -testResults reports/qa/editmode.xml -logFile reports/qa/unity-editmode.log
   ```
 
 ## Стиль кода (C#)
