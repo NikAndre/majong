@@ -4,16 +4,16 @@ using TileMatch.Core.Levels;
 namespace TileMatch.Core.Rules
 {
     /// <summary>
-    /// Изменяемое состояние одной партии по правилам §3.2, §6, §7 схемы уровня.
+    /// Изменяемое состояние одной попытки по правилам §3.2, §6, §7, §7.6 схемы уровня.
     /// Один и тот же код для игры, редактора, бот-солвера и тестов.
     ///
-    /// Горячий путь (<see cref="Tap"/>, <see cref="CaptureTo"/>, <see cref="RestoreFrom"/>, запросы) не аллоцирует.
-    /// Не потокобезопасен: для параллельного перебора — свой экземпляр на поток (Board общий).
+    /// Этот файл — поле, тап, лоток, сгорание, проверка §7 п. 7, снимок. Бустеры, второй шанс, «Отмена»
+    /// и «подсказать ход» — в GameState.Boosters.cs.
     ///
-    /// Не реализовано в этом заходе (следующий этап): «Отмена», «Перемешать», «Подсказка», «+1 слот»,
-    /// второй шанс (буфер уже учтён в победе, тупике и снимке), «подсказать ход» для руки.
+    /// Горячие пути (тап, бустеры кроме «Перемешать», снимок, запросы) не аллоцируют: все рабочие массивы
+    /// созданы в конструкторе. Не потокобезопасен: для параллельного перебора — свой экземпляр на поток (Board общий).
     /// </summary>
-    public sealed class GameState
+    public sealed partial class GameState
     {
         /// <summary>Размер лотка (§14), «+1 слот» даёт 8.</summary>
         public const int DefaultTrayCapacity = 7;
@@ -29,7 +29,9 @@ namespace TileMatch.Core.Rules
         private readonly int[] _orderTriples;
 
         // Плитки
+        private readonly int[] _kind;       // текущий вид: меняет только «Перемешать»
         private readonly bool[] _onBoard;
+        private readonly bool[] _inBuffer;
         private readonly int[] _coverCount;
         private readonly bool[] _iceIntact;
         private readonly bool[] _faceDown;
@@ -40,7 +42,7 @@ namespace TileMatch.Core.Rules
         private int _trayCount;
         private int _trayCapacity;
 
-        // Буфер второго шанса (§7.6). Заполняется вторым шансом — следующий этап.
+        // Буфер второго шанса (§7.6): ряд из 3 мест, порядок — порядок выбора.
         private readonly int[] _buffer = new int[BufferCapacity];
         private int _bufferCount;
 
@@ -68,10 +70,17 @@ namespace TileMatch.Core.Rules
                 _orderTriples[i] = level.Goal.Items[i].Triples;
             }
 
+            _kind = new int[_tileCount];
             _onBoard = new bool[_tileCount];
+            _inBuffer = new bool[_tileCount];
             _coverCount = new int[_tileCount];
             _iceIntact = new bool[_tileCount];
             _faceDown = new bool[_tileCount];
+            _history = new UndoRecord[_tileCount + MaxTrayCapacity + BufferCapacity + 4];
+            _scratchTiles = new int[_tileCount];
+            _scratchKinds = new int[_tileCount];
+            _scratchWork = new int[_tileCount];
+            _scratchReach = new bool[_tileCount];
             Reset();
         }
 
@@ -80,23 +89,26 @@ namespace TileMatch.Core.Rules
 
         public Board Board => _board;
 
-        /// <summary>Слушатель событий; null — без событий (солвер).</summary>
+        /// <summary>
+        /// Слушатель событий; null — без событий (солвер). События хода до назначения слушателя не приходят:
+        /// после создания смотрите <see cref="Status"/> (уровень в обход валидатора может быть в тупике со старта).
+        /// </summary>
         public IGameListener Listener { get; set; }
 
         public GameStatus Status => _status;
         public LossReason LossReason => _lossReason;
         public int TilesOnBoard => _tilesOnBoard;
-        /// <summary>Сколько плиток на поле доступно для тапа прямо сейчас.</summary>
+        /// <summary>Сколько плиток на поле доступно для тапа прямо сейчас (буфер не считается).</summary>
         public int AccessibleCount => _accessibleCount;
         public int TrayCount => _trayCount;
         public int TrayCapacity => _trayCapacity;
         public int BufferCount => _bufferCount;
         /// <summary>Счётчик комбо-серии s (§8.3); всегда 0, если комбо выключено в уровне.</summary>
         public int ComboStreak => _comboStreak;
-        /// <summary>Число действий, изменивших состояние (разбитый лёд и взятая плитка).</summary>
+        /// <summary>Число действий, изменивших состояние: тапы, бустеры, второй шанс, «Отмена».</summary>
         public int ActionCount => _actionCount;
 
-        /// <summary>Вернуть партию в начало уровня (новая попытка).</summary>
+        /// <summary>Вернуть партию в начало уровня (новая попытка). Лимит вторых шансов сохраняется.</summary>
         public void Reset()
         {
             // Сначала сгоревшие тройки: от них зависит IsLockedNow в цикле ниже (P1-1 QA 28.11).
@@ -105,7 +117,9 @@ namespace TileMatch.Core.Rules
             _accessibleCount = 0;
             for (int t = 0; t < _tileCount; t++)
             {
+                _kind[t] = _board.GetKind(t);
                 _onBoard[t] = true;
+                _inBuffer[t] = false;
                 int cover = _board.GetInitialCoverCount(t);
                 _coverCount[t] = cover;
                 _iceIntact[t] = _board.HasIce(t);
@@ -122,6 +136,11 @@ namespace TileMatch.Core.Rules
             _bufferCount = 0;
             _comboStreak = 0;
             _actionCount = 0;
+            _historyCount = 0;
+            _extraSlotUsed = false;
+            _secondChancesUsed = 0;
+            _usedSecondChance = false;
+            _usedBoosters = false;
             _status = GameStatus.Playing;
             _lossReason = LossReason.None;
             // Защита от уровня, обошедшего валидатор: тупик с первого хода.
@@ -130,12 +149,18 @@ namespace TileMatch.Core.Rules
 
         // ---------------------------------------------------------------- запросы по плиткам
 
+        /// <summary>Текущий вид плитки. Совпадает с Board.GetKind, пока не было «Перемешать».</summary>
+        public int GetKind(int tile) => _kind[tile];
+
         public bool IsOnBoard(int tile) => _onBoard[tile];
+
+        /// <summary>Плитка в буфере второго шанса.</summary>
+        public bool IsInBuffer(int tile) => _inBuffer[tile];
 
         /// <summary>Плитка на поле и её не перекрывает ни одна плитка на поле (§3.2).</summary>
         public bool IsOpen(int tile) => _onBoard[tile] && _coverCount[tile] == 0;
 
-        /// <summary>Плитка открыта и не заперта — по ней можно тапнуть (§3.2). Лёд доступности не отменяет.</summary>
+        /// <summary>Плитка на поле открыта и не заперта — по ней можно тапнуть (§3.2). Лёд доступности не отменяет.</summary>
         public bool IsAccessible(int tile) => _onBoard[tile] && _coverCount[tile] == 0 && !IsLockedNow(tile);
 
         /// <summary>Замок на плитке ещё закрыт (§7.3).</summary>
@@ -153,7 +178,7 @@ namespace TileMatch.Core.Rules
         /// <summary>Сколько плиток на поле сейчас перекрывают данную (счётчик §3.2).</summary>
         public int GetCoverCount(int tile) => _coverCount[tile];
 
-        /// <summary>Записать доступные для тапа плитки по возрастанию индекса. Возвращает их число.</summary>
+        /// <summary>Записать доступные для тапа плитки поля по возрастанию индекса (без буфера). Возвращает их число.</summary>
         public int CopyAccessibleTiles(int[] output)
         {
             int count = 0;
@@ -218,6 +243,7 @@ namespace TileMatch.Core.Rules
 
         public int GetTrayCountOfKind(int kind) => _trayKindCount[kind];
 
+        /// <summary>Плитка на месте index буфера (0 — левое).</summary>
         public int GetBufferTile(int index)
         {
             if ((uint)index >= (uint)_bufferCount) throw new ArgumentOutOfRangeException(nameof(index));
@@ -244,14 +270,16 @@ namespace TileMatch.Core.Rules
             }
         }
 
-        // ---------------------------------------------------------------- действия
+        // ---------------------------------------------------------------- тап
 
         /// <summary>
-        /// Тап по плитке поля (§7, пп. 1–7). Без аллокаций.
+        /// Тап по плитке поля или буфера (§7, пп. 1–7). Плитка буфера всегда доступна и уходит в лоток
+        /// по тем же правилам (§7.6). Без аллокаций.
         /// </summary>
         public TapResult Tap(int tile)
         {
             if (_status != GameStatus.Playing || (uint)tile >= (uint)_tileCount) return TapResult.Ignored;
+            if (_inBuffer[tile]) return TakeFromBuffer(tile);
             if (!_onBoard[tile]) return TapResult.NotOnBoard;
             if (_coverCount[tile] > 0) return TapResult.Blocked;
             // Механика lock: открытую запертую плитку взять нельзя (§7.3).
@@ -259,30 +287,45 @@ namespace TileMatch.Core.Rules
 
             _actionCount++;
 
-            // Механика ice: тап разбивает лёд, ход заканчивается (§7.1).
+            // Механика ice: тап разбивает лёд, ход заканчивается (§7.1). Это отдельное действие для «Отмены».
             if (_iceIntact[tile])
             {
                 _iceIntact[tile] = false;
+                PushHistory(UndoKind.BreakIce, tile, -1);
                 Listener?.OnIceBroken(tile);
                 EvaluateStatus();
                 return TapResult.IceBroken;
             }
 
             // п. 3: плитка уходит с поля в лоток.
+            PushHistory(UndoKind.TakeFromBoard, tile, -1);
             _onBoard[tile] = false;
             _tilesOnBoard--;
             _accessibleCount--;
-            int kind = _board.GetKind(tile);
+            int kind = _kind[tile];
             int slot = InsertIntoTray(tile, kind);
             Listener?.OnTileToTray(tile, slot);
 
             // п. 4: счётчики перекрытий плиток под взятой, «?» переворачиваются.
             UncoverBelow(tile);
 
-            // пп. 5–6: сгорание, замки, заказ.
+            // пп. 5–6: сгорание (обнуляет историю «Отмены»), замки, заказ.
             TryBurn(kind);
 
             // п. 7.
+            EvaluateStatus();
+            return TapResult.Taken;
+        }
+
+        private TapResult TakeFromBuffer(int tile)
+        {
+            int index = RemoveFromBuffer(tile);
+            _actionCount++;
+            PushHistory(UndoKind.TakeFromBuffer, tile, index);
+            int kind = _kind[tile];
+            int slot = InsertIntoTray(tile, kind);
+            Listener?.OnTileToTray(tile, slot);
+            TryBurn(kind);
             EvaluateStatus();
             return TapResult.Taken;
         }
@@ -303,6 +346,8 @@ namespace TileMatch.Core.Rules
             return true;
         }
 
+        // ---------------------------------------------------------------- общие шаги
+
         private int InsertIntoTray(int tile, int kind)
         {
             // Встаёт сразу за последней плиткой своего вида, иначе — в конец (§7, п. 3).
@@ -311,7 +356,7 @@ namespace TileMatch.Core.Rules
             {
                 for (int i = _trayCount - 1; i >= 0; i--)
                 {
-                    if (_board.GetKind(_tray[i]) == kind)
+                    if (_kind[_tray[i]] == kind)
                     {
                         pos = i + 1;
                         break;
@@ -322,6 +367,30 @@ namespace TileMatch.Core.Rules
             _tray[pos] = tile;
             _trayCount++;
             _trayKindCount[kind]++;
+            return pos;
+        }
+
+        /// <summary>Убрать плитку из лотка со сдвигом влево. Возвращает её место.</summary>
+        private int RemoveFromTray(int tile)
+        {
+            int pos = 0;
+            while (_tray[pos] != tile) pos++;
+            for (int i = pos; i + 1 < _trayCount; i++) _tray[i] = _tray[i + 1];
+            _trayCount--;
+            _tray[_trayCount] = 0;
+            _trayKindCount[_kind[tile]]--;
+            return pos;
+        }
+
+        /// <summary>Убрать плитку из буфера со сдвигом влево. Возвращает её место.</summary>
+        private int RemoveFromBuffer(int tile)
+        {
+            int pos = 0;
+            while (_buffer[pos] != tile) pos++;
+            for (int i = pos; i + 1 < _bufferCount; i++) _buffer[i] = _buffer[i + 1];
+            _bufferCount--;
+            _buffer[_bufferCount] = 0;
+            _inBuffer[tile] = false;
             return pos;
         }
 
@@ -348,7 +417,7 @@ namespace TileMatch.Core.Rules
             if (_trayKindCount[kind] < 3) return;
 
             int first = 0;
-            while (_board.GetKind(_tray[first]) != kind) first++;
+            while (_kind[_tray[first]] != kind) first++;
             int a = _tray[first], b = _tray[first + 1], c = _tray[first + 2];
             for (int i = first; i + 3 < _trayCount; i++) _tray[i] = _tray[i + 3];
             _trayCount -= 3;
@@ -356,12 +425,20 @@ namespace TileMatch.Core.Rules
             _tray[_trayCount + 1] = 0;
             _tray[_trayCount + 2] = 0;
             _trayKindCount[kind] = 0;
-            _burnedTriples[kind]++;
 
             // Комбо (§8.3): лоток пуст после сгорания → s+1, иначе 0. Буфер не учитывается.
             if (_comboEnabled) _comboStreak = _trayCount == 0 ? _comboStreak + 1 : 0;
 
-            Listener?.OnTripleBurned(kind, a, b, c, first, _comboStreak);
+            CompleteBurn(kind, a, b, c, first);
+        }
+
+        /// <summary>Общая часть сгорания (тап и «Подсказка»): счёт, событие, замки, история «Отмены».</summary>
+        private void CompleteBurn(int kind, int a, int b, int c, int firstSlot)
+        {
+            _burnedTriples[kind]++;
+            // Сгорание необратимо: «Отмена» не переходит через него (§7, п. 5).
+            _historyCount = 0;
+            Listener?.OnTripleBurned(kind, a, b, c, firstSlot, _comboStreak);
 
             // Механика lock: первая сгоревшая тройка вида открывает все замки с этим ключом (§7.3).
             if (_burnedTriples[kind] == 1 && _board.HasLocks) OpenLocks(kind);
@@ -381,7 +458,7 @@ namespace TileMatch.Core.Rules
 
         /// <summary>
         /// §7, п. 7: победа → Won; лоток полон → Overflow; тупик → Lost.
-        /// Вызывается после каждого действия, меняющего состояние.
+        /// Вызывается после каждого действия, меняющего состояние, в том числе после бустеров и второго шанса.
         /// </summary>
         private void EvaluateStatus()
         {
@@ -389,7 +466,7 @@ namespace TileMatch.Core.Rules
             if (IsGoalMet())
             {
                 _status = GameStatus.Won;
-                Listener?.OnWon();
+                Listener?.OnWon(_usedSecondChance, _usedBoosters);
                 return;
             }
             if (_trayCount >= _trayCapacity)
@@ -419,11 +496,13 @@ namespace TileMatch.Core.Rules
             return s;
         }
 
-        /// <summary>Записать состояние в снимок без аллокаций.</summary>
+        /// <summary>Записать состояние в снимок без аллокаций (включая историю «Отмены» и флаги бустеров).</summary>
         public void CaptureTo(GameSnapshot snapshot)
         {
             CheckSnapshot(snapshot);
+            Array.Copy(_kind, snapshot.Kind, _tileCount);
             Array.Copy(_onBoard, snapshot.OnBoard, _tileCount);
+            Array.Copy(_inBuffer, snapshot.InBuffer, _tileCount);
             Array.Copy(_coverCount, snapshot.CoverCount, _tileCount);
             Array.Copy(_iceIntact, snapshot.IceIntact, _tileCount);
             Array.Copy(_faceDown, snapshot.FaceDown, _tileCount);
@@ -431,6 +510,8 @@ namespace TileMatch.Core.Rules
             Array.Copy(_trayKindCount, snapshot.TrayKindCount, Board.MaxKinds);
             Array.Copy(_buffer, snapshot.Buffer, BufferCapacity);
             Array.Copy(_burnedTriples, snapshot.BurnedTriples, Board.MaxKinds);
+            Array.Copy(_history, snapshot.History, _historyCount);
+            snapshot.HistoryCount = _historyCount;
             snapshot.TrayCount = _trayCount;
             snapshot.TrayCapacity = _trayCapacity;
             snapshot.BufferCount = _bufferCount;
@@ -440,13 +521,19 @@ namespace TileMatch.Core.Rules
             snapshot.ActionCount = _actionCount;
             snapshot.Status = _status;
             snapshot.LossReason = _lossReason;
+            snapshot.ExtraSlotUsed = _extraSlotUsed;
+            snapshot.SecondChancesUsed = _secondChancesUsed;
+            snapshot.UsedSecondChance = _usedSecondChance;
+            snapshot.UsedBoosters = _usedBoosters;
         }
 
         /// <summary>Восстановить состояние из снимка без аллокаций. События не шлются.</summary>
         public void RestoreFrom(GameSnapshot snapshot)
         {
             CheckSnapshot(snapshot);
+            Array.Copy(snapshot.Kind, _kind, _tileCount);
             Array.Copy(snapshot.OnBoard, _onBoard, _tileCount);
+            Array.Copy(snapshot.InBuffer, _inBuffer, _tileCount);
             Array.Copy(snapshot.CoverCount, _coverCount, _tileCount);
             Array.Copy(snapshot.IceIntact, _iceIntact, _tileCount);
             Array.Copy(snapshot.FaceDown, _faceDown, _tileCount);
@@ -454,6 +541,8 @@ namespace TileMatch.Core.Rules
             Array.Copy(snapshot.TrayKindCount, _trayKindCount, Board.MaxKinds);
             Array.Copy(snapshot.Buffer, _buffer, BufferCapacity);
             Array.Copy(snapshot.BurnedTriples, _burnedTriples, Board.MaxKinds);
+            Array.Copy(snapshot.History, _history, snapshot.HistoryCount);
+            _historyCount = snapshot.HistoryCount;
             _trayCount = snapshot.TrayCount;
             _trayCapacity = snapshot.TrayCapacity;
             _bufferCount = snapshot.BufferCount;
@@ -463,12 +552,16 @@ namespace TileMatch.Core.Rules
             _actionCount = snapshot.ActionCount;
             _status = snapshot.Status;
             _lossReason = snapshot.LossReason;
+            _extraSlotUsed = snapshot.ExtraSlotUsed;
+            _secondChancesUsed = snapshot.SecondChancesUsed;
+            _usedSecondChance = snapshot.UsedSecondChance;
+            _usedBoosters = snapshot.UsedBoosters;
         }
 
         /// <summary>Копия партии (аллоцирует) — для отладки и редактора, в переборе используйте снимки.</summary>
         public GameState Clone()
         {
-            var copy = new GameState(_board);
+            var copy = new GameState(_board) { SecondChanceLimit = SecondChanceLimit };
             copy.RestoreFrom(CreateSnapshot());
             return copy;
         }
@@ -487,8 +580,8 @@ namespace TileMatch.Core.Rules
 
         /// <summary>
         /// Ключ состояния для перебора (§2.2): какие плитки сняты с поля и где разбит лёд.
-        /// Лоток по нему однозначен, пока нет бустеров и второго шанса: в лотке n mod 3 плиток каждого вида,
-        /// порядок мест на правила не влияет. Без аллокаций.
+        /// Лоток по нему однозначен только без бустеров и второго шанса (так считает солвер, §12.2, п. 7):
+        /// тогда в лотке n mod 3 плиток каждого вида, а порядок мест на правила не влияет. Без аллокаций.
         /// </summary>
         public void WriteStateKey(ulong[] key)
         {

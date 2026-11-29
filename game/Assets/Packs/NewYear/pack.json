@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "NewYear",
+  "revision": 1,
+  "title": { "ru": "Новый год" },
+  "palette": {
+    "primary": "#C8102E",
+    "secondary": "#1F6B3A",
+    "accent": "#F2C14E",
+    "light": "#F4F8FB",
+    "dark": "#12233F"
+  },
+  "tile": { "face": "#FFF8E8" },
+  "tray": {
+    "color": "#1B3358",
+    "slotColor": "#2A4A7D"
+  },
+  "icons": [
+    { "id": "red_ball", "hue": "red" },
+    { "id": "santa_hat", "hue": "red" },
+    { "id": "stocking", "hue": "red" },
+    { "id": "candy_cane", "hue": "red" },
+    { "id": "tangerine", "hue": "orange" },
+    { "id": "cracker", "hue": "orange" },
+    { "id": "star", "hue": "gold" },
+    { "id": "bell", "hue": "gold" },
+    { "id": "sparkler", "hue": "gold" },
+    { "id": "light_bulb", "hue": "gold" },
+    { "id": "sled", "hue": "gold" },
+    { "id": "cocoa_mug", "hue": "gold" },
+    { "id": "christmas_tree", "hue": "green" },
+    { "id": "wreath", "hue": "green" },
+    { "id": "gift", "hue": "green" },
+    { "id": "clock", "hue": "teal" },
+    { "id": "mitten", "hue": "teal" },
+    { "id": "skates", "hue": "teal" },
+    { "id": "snowflake", "hue": "ice" },
+    { "id": "icicle", "hue": "ice" },
+    { "id": "snowman", "hue": "white" },
+    { "id": "candle", "hue": "white" },
+    { "id": "reindeer", "hue": "brown" },
+    { "id": "gingerbread", "hue": "brown" }
+  ],
+  "background": {
+    "image": "Background/background.png",
+    "particles": { "preset": "snowfall", "color": "#F4F8FB", "density": 1 }
+  }
+}

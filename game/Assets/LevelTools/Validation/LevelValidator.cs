@@ -17,6 +17,8 @@ namespace TileMatch.LevelTools.Validation
         public int MaxHeight = 20;
         /// <summary>Лимит компактного размера (§11, §12.2, п. 16).</summary>
         public int MaxCompactBytes = 16 * 1024;
+        /// <summary>Потолок % побед случайного бота вне обучения (решение владельца 28.11, level-tools.md §3a).</summary>
+        public const double MaxRandomWinRate = 0.70;
     }
 
     /// <summary>
@@ -74,6 +76,7 @@ namespace TileMatch.LevelTools.Validation
             if (options.BotGames > 0)
             {
                 report.Bot = new AveragePlayerBot(board).Run(level.Id, options.BotGames);
+                report.RandomBot = new RandomBot(board).Run(level.Id, options.BotGames);
                 FlagSuspicious(level, report);
             }
             return report;
@@ -218,6 +221,12 @@ namespace TileMatch.LevelTools.Validation
                 report.Warn("bot", $"hard, а бот выигрывает {w:P1} (вне 10–60%)");
             if (level.CannotLose && report.Bot.Wins != report.Bot.Games)
                 report.Error("9", $"cannotLose, а бот проиграл {report.Bot.Games - report.Bot.Wins} партий");
+            // Решение владельца 28.11: вне обучения уровень не должен проходиться случайными тапами.
+            if (level.Tutorial == null && report.RandomBot != null && report.RandomBot.WinRate > ValidatorOptions.MaxRandomWinRate)
+                report.Warn("random", $"случайный бот выигрывает {report.RandomBot.WinRate:P1} (> {ValidatorOptions.MaxRandomWinRate:P0}): " +
+                                      "уровень проходится тапами наугад");
+            if (level.Tutorial == null && level.Difficulty == Difficulty.Easy && report.Bot.Wins == report.Bot.Games)
+                report.Warn("bot", "easy вне обучения, а средний бот выигрывает 100% — думать не нужно");
         }
     }
 }

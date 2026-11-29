@@ -26,6 +26,8 @@ namespace TileMatch.Game
         private TileView[] _views = Array.Empty<TileView>();
         private readonly SpriteRenderer[] _slots = new SpriteRenderer[GameState.MaxTrayCapacity];
         private SpriteRenderer _trayPanel;
+        private SpriteRenderer _background;
+        private const int BackgroundOrder = -1000;
         private Transform _root;
 
         private Board _board;
@@ -35,6 +37,8 @@ namespace TileMatch.Game
         private float _animEnd;
 
         public GameState State => _state;
+        /// <summary>Оформление текущей партии.</summary>
+        public LevelSkin Skin { get; private set; }
         public ViewSettings Settings => _settings;
         /// <summary>Время (Time.time), когда закончатся запущенные анимации полёта, сдвига и сгорания.</summary>
         public float AnimationEndTime => _animEnd;
@@ -55,6 +59,8 @@ namespace TileMatch.Game
             _trayPanel = CreateSprite("TrayPanel", sprites.Slot, settings.TrayPanel, TrayOrderBase - 20);
             for (int i = 0; i < _slots.Length; i++)
                 _slots[i] = CreateSprite("Slot" + i, sprites.Slot, settings.TraySlot, TrayOrderBase - 10);
+            _background = CreateSprite("Background", null, Color.white, BackgroundOrder);
+            _background.enabled = false;
         }
 
         private SpriteRenderer CreateSprite(string name, Sprite sprite, Color color, int order)
@@ -69,8 +75,18 @@ namespace TileMatch.Game
         }
 
         /// <summary>Начать партию уровня (загрузка — не горячий путь).</summary>
-        public void StartLevel(LevelDefinition level)
+        public void StartLevel(LevelDefinition level) =>
+            StartLevel(level, LevelSkin.FromStubs(_sprites, _settings, level.Kinds.Count));
+
+        /// <summary>Начать партию уровня в оформлении skin (из пака или заглушки).</summary>
+        public void StartLevel(LevelDefinition level, LevelSkin skin)
         {
+            Skin = skin;
+            _trayPanel.color = skin.TrayPanel;
+            for (int i = 0; i < _slots.Length; i++) _slots[i].color = skin.TraySlot;
+            if (_camera != null) _camera.backgroundColor = skin.Background;
+            _background.sprite = skin.BackgroundSprite;
+            _background.enabled = skin.BackgroundSprite != null;
             _board = new Board(level);
             _state = new GameState(_board) { Listener = this };
             _burnEnd = 0f;
@@ -92,7 +108,7 @@ namespace TileMatch.Game
                 {
                     TileView v = _pool[i];
                     _views[i] = v;
-                    v.Bind(i, _board.GetKind(i), _state.IsFaceDown(i), _board.HasIce(i), _board.GetLockKeyKind(i));
+                    v.Bind(i, _board.GetKind(i), _state.IsFaceDown(i), _board.HasIce(i), _board.GetLockKeyKind(i), skin);
                     v.SetSortingBase(i * OrderStride);
                     v.SetShadowVisible(true);
                     v.SetBrightnessImmediate(_state.IsOpen(i) ? 1f : _settings.ClosedBrightness);
@@ -117,6 +133,7 @@ namespace TileMatch.Game
             _layout = ScreenLayout.Compute(_camera, SafeAreaOverride ?? Screen.safeArea, _settings,
                 _board.Width, _board.Height, _board.LayerCount, capacity);
 
+            LayoutBackground();
             Rect panel = _layout.TrayPanel;
             _trayPanel.transform.localPosition = new Vector3(panel.center.x, panel.center.y, 0f);
             _trayPanel.transform.localScale = new Vector3(panel.width, panel.height, 1f);
@@ -136,6 +153,19 @@ namespace TileMatch.Game
             }
             for (int s = 0; s < _state.TrayCount; s++)
                 _views[_state.GetTrayTile(s)].Place(_layout.SlotCenter(s, capacity), TrayTileSize);
+        }
+
+        /// <summary>Фон пака: вписать с заполнением (aspect-fill) по центру видимой области камеры (pack-manifest §3).</summary>
+        private void LayoutBackground()
+        {
+            if (!_background.enabled || _background.sprite == null) return;
+            float viewH = _camera.orthographicSize * 2f;
+            float viewW = viewH * _camera.aspect;
+            Vector3 size = _background.sprite.bounds.size;
+            float scale = Mathf.Max(viewW / size.x, viewH / size.y);
+            Vector3 cam = _camera.transform.position;
+            _background.transform.localPosition = new Vector3(cam.x, cam.y, 0f);
+            _background.transform.localScale = new Vector3(scale, scale, 1f);
         }
 
         private float TrayTileSize => _layout.SlotSize * 0.94f;
@@ -235,9 +265,18 @@ namespace TileMatch.Game
 
         public void OnOverflow() { }
 
-        public void OnWon() => Finish(GameStatus.Won);
+        public void OnWon(bool usedSecondChance, bool usedBoosters) => Finish(GameStatus.Won);
 
         public void OnLost(LossReason reason) => Finish(GameStatus.Lost);
+
+        // Бустеры и второй шанс в отображение ещё не встроены (кнопок нет — следующий шаг вместе с иконками пака).
+        // Пока любое такое событие просто переставляет плитки по состоянию Core.
+        public void OnTileToBuffer(int tile, int bufferSlot) => Relayout();
+        public void OnTileReturned(int tile, int bufferSlot) => Relayout();
+        public void OnTileClosed(int tile) => _views[tile].SetBrightnessImmediate(_settings.ClosedBrightness);
+        public void OnIceRestored(int tile) { }
+        public void OnShuffled() { }
+        public void OnTrayCapacityChanged(int capacity) => Relayout();
 
         /// <summary>Завершить идущую попытку как «брошено» (перезапуск, следующий уровень). Экран результата не показывается.</summary>
         public void AbandonCurrent()

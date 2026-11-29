@@ -28,6 +28,8 @@ namespace TileMatch.Core.Rules
         private readonly int[] _covered;
 
         private readonly int[] _tilesPerKind;
+        private readonly int[] _topDown;
+        private readonly bool[] _isLockKey;
 
         public LevelDefinition Level { get; }
         public int TileCount { get; }
@@ -54,6 +56,7 @@ namespace TileMatch.Core.Rules
             _hidden = new bool[n];
             _lockKeyKind = new int[n];
             _tilesPerKind = new int[MaxKinds];
+            _isLockKey = new bool[MaxKinds];
 
             int maxX = 0, maxY = 0, maxZ = 0;
             for (int i = 0; i < n; i++)
@@ -66,7 +69,11 @@ namespace TileMatch.Core.Rules
                 _ice[i] = t.Mods.Ice;
                 _hidden[i] = t.Mods.Hidden;
                 _lockKeyKind[i] = t.Mods.LockKeyKind;
-                if (t.Mods.HasLock) HasLocks = true;
+                if (t.Mods.HasLock)
+                {
+                    HasLocks = true;
+                    if (t.Mods.LockKeyKind < MaxKinds) _isLockKey[t.Mods.LockKeyKind] = true;
+                }
                 if (t.Kind >= 0 && t.Kind < MaxKinds) _tilesPerKind[t.Kind]++;
                 if (t.X > maxX) maxX = t.X;
                 if (t.Y > maxY) maxY = t.Y;
@@ -75,6 +82,12 @@ namespace TileMatch.Core.Rules
             Width = n > 0 ? maxX + 2 : 0;
             Height = n > 0 ? maxY + 2 : 0;
             LayerCount = n > 0 ? maxZ + 1 : 0;
+
+            // Порядок «сверху вниз» (по убыванию z, при равенстве — по индексу): перекрывающие идут раньше перекрытых.
+            _topDown = new int[n];
+            for (int i = 0; i < n; i++) _topDown[i] = i;
+            int[] zs = _z;
+            Array.Sort(_topDown, (a, b) => zs[a] != zs[b] ? zs[b].CompareTo(zs[a]) : a.CompareTo(b));
 
             // Граф перекрытий: O(n²) один раз, n ≤ 300.
             var coverCount = new int[n];
@@ -146,6 +159,12 @@ namespace TileMatch.Core.Rules
         /// <summary>Плитки, которые данная перекрывает (статично).</summary>
         public ReadOnlySpan<int> GetCovered(int tile) =>
             new ReadOnlySpan<int>(_covered, _coveredStart[tile], _coveredStart[tile + 1] - _coveredStart[tile]);
+
+        /// <summary>Плитки по убыванию слоя: каждая перекрывающая стоит раньше перекрытой.</summary>
+        public ReadOnlySpan<int> TopDownOrder => _topDown;
+
+        /// <summary>Есть ли на уровне замки с этим видом-ключом.</summary>
+        public bool IsLockKey(int kind) => _isLockKey[kind];
 
         /// <summary>Число перекрывающих плиток в начале уровня.</summary>
         public int GetInitialCoverCount(int tile) => _coverersStart[tile + 1] - _coverersStart[tile];

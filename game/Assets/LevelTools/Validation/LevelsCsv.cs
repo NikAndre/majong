@@ -15,7 +15,7 @@ namespace TileMatch.LevelTools.Validation
     {
         public static readonly string[] Columns =
         {
-            "id", "sequence", "number", "revision", "contentHash", "botVersion", "botGames", "winRatePct",
+            "id", "sequence", "number", "revision", "contentHash", "botVersion", "botGames", "winRatePct", "randomWinRatePct",
             "difficulty", "hard", "tiles", "layers", "kinds", "requires", "tutorialTopic", "combo",
             "solver", "solverStates", "cannotLose", "cannotLoseProof", "proofStates", "valid", "errors", "warnings"
         };
@@ -55,6 +55,7 @@ namespace TileMatch.LevelTools.Validation
                 r.Bot != null ? AveragePlayerBot.Version : "",
                 r.Bot != null ? I(r.Bot.Games) : "",
                 r.Bot != null ? (100.0 * r.Bot.WinRate).ToString("0.0", CultureInfo.InvariantCulture) : "",
+                r.RandomBot != null ? (100.0 * r.RandomBot.WinRate).ToString("0.0", CultureInfo.InvariantCulture) : "",
                 l != null ? l.Difficulty.ToString().ToLowerInvariant() : "",
                 l != null ? (l.Difficulty == Difficulty.Hard ? "yes" : "no") : "",
                 r.Board != null ? I(r.Board.TileCount) : "",

@@ -83,8 +83,14 @@ namespace TileMatch.Core.Tests
             Events.Add($"burn {kind} [{a},{b},{c}]@{firstSlot} s={combo}");
         public void OnLocksOpened(int keyKind) => Events.Add($"unlock {keyKind}");
         public void OnOverflow() => Events.Add("overflow");
-        public void OnWon() => Events.Add("won");
+        public void OnWon(bool usedSecondChance, bool usedBoosters) => Events.Add(usedSecondChance || usedBoosters ? $"won sc={usedSecondChance} b={usedBoosters}" : "won");
         public void OnLost(LossReason reason) => Events.Add($"lost {reason}");
+        public void OnTileToBuffer(int tile, int bufferSlot) => Events.Add($"buffer {tile}@{bufferSlot}");
+        public void OnTileReturned(int tile, int bufferSlot) => Events.Add($"return {tile}@{bufferSlot}");
+        public void OnTileClosed(int tile) => Events.Add($"close {tile}");
+        public void OnIceRestored(int tile) => Events.Add($"ice-back {tile}");
+        public void OnShuffled() => Events.Add("shuffled");
+        public void OnTrayCapacityChanged(int capacity) => Events.Add($"capacity {capacity}");
     }
 
     /// <summary>Пустой слушатель для теста аллокаций.</summary>
@@ -98,7 +104,13 @@ namespace TileMatch.Core.Tests
         public void OnTripleBurned(int kind, int a, int b, int c, int firstSlot, int combo) => Count++;
         public void OnLocksOpened(int keyKind) => Count++;
         public void OnOverflow() => Count++;
-        public void OnWon() => Count++;
+        public void OnWon(bool usedSecondChance, bool usedBoosters) => Count++;
         public void OnLost(LossReason reason) => Count++;
+        public void OnTileToBuffer(int tile, int bufferSlot) => Count++;
+        public void OnTileReturned(int tile, int bufferSlot) => Count++;
+        public void OnTileClosed(int tile) => Count++;
+        public void OnIceRestored(int tile) => Count++;
+        public void OnShuffled() => Count++;
+        public void OnTrayCapacityChanged(int capacity) => Count++;
     }
 }

@@ -17,6 +17,10 @@ namespace TileMatch.Game
         [SerializeField] private ViewSettings _settings;
         [Tooltip("Уровни по порядку (game/Assets/Levels/Main). Заполняет Tile Match/Prototype/Собрать сцену.")]
         [SerializeField] private TextAsset[] _levels = new TextAsset[0];
+        [Tooltip("Пак для иконок и цветов (Assets/Generated/Packs/<Id>/PackDefinition.asset). Пусто — заглушки.")]
+        [SerializeField] private PackDefinition _pack;
+        [Tooltip("Отладка: фигуры-заглушки вместо иконок пака.")]
+        [SerializeField] private bool _useStubIcons;
         [Tooltip("Только в редакторе: путь к JSON уровня от папки проекта, например ../docs/specs/examples/03-january-ice-hidden.json. " +
                  "Пусто — обычный список уровней.")]
 #pragma warning disable 0414 // читается только в редакторе (#if UNITY_EDITOR); поле не под #if, чтобы раскладка сериализации совпадала в редакторе и сборке
@@ -30,6 +34,10 @@ namespace TileMatch.Game
         private float _showResultAt = -1f;
         private GameStatus _pendingResult;
         private int _screenWidth, _screenHeight;
+        private StubSprites _stubs;
+        private readonly System.Collections.Generic.List<string> _skinWarnings = new System.Collections.Generic.List<string>();
+
+        public PackDefinition Pack => _pack;
 
         public ViewSettings Settings => _settings;
         private Rect _safeArea;
@@ -50,6 +58,7 @@ namespace TileMatch.Game
             _camera.backgroundColor = _settings.Background;
 
             StubSprites sprites = StubSprites.Create();
+            _stubs = sprites;
 
             var presenterGo = new GameObject("Level");
             _presenter = presenterGo.AddComponent<LevelPresenter>();
@@ -161,7 +170,18 @@ namespace TileMatch.Game
             }
 
             _hud.SetLevelLabel("Уровень " + result.Level.Number);
-            _presenter.StartLevel(result.Level);
+            LevelSkin skin;
+            if (_pack != null && !_useStubIcons)
+            {
+                _skinWarnings.Clear();
+                skin = LevelSkin.FromPack(_pack, result.Level, _stubs, _settings, _skinWarnings);
+                for (int i = 0; i < _skinWarnings.Count; i++) Debug.LogWarning("[Prototype] " + _skinWarnings[i]);
+            }
+            else
+            {
+                skin = LevelSkin.FromStubs(_stubs, _settings, result.Level.Kinds.Count);
+            }
+            _presenter.StartLevel(result.Level, skin);
         }
     }
 }

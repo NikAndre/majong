@@ -28,6 +28,8 @@ namespace TileMatch.LevelTools.Generator
         public int Number;
         public string Difficulty;
         public double MinWin, MaxWin;
+        /// <summary>Потолок % побед случайного бота (1 — не проверяется).</summary>
+        public double MaxRandomWin = 1.0;
         public Func<GenRandom, GenLevel> Build;
         public string Description;
     }
@@ -45,8 +47,8 @@ namespace TileMatch.LevelTools.Generator
 
     /// <summary>
     /// 20 уровней прототипа в общей последовательности (Levels/Main, §11), «пилой»:
-    /// 1–3 обучение (basics, layers, combo), 1–10 cannotLose (1–5 лемма, 6–10 перебор, башни),
-    /// 11–20 по 8+ видов, hard на 15 и 20 (5 от конца блока cannotLose и 5 между hard — п. 20, P2-1).
+    /// 1–3 обучение (basics, layers, combo) с cannotLose по лемме; 4–10 easy без cannotLose (решение владельца 28.11:
+    /// средний бот 90–99%, случайный ≤ 70%); 11–20 «пила» по 8+ видов, hard на 15 и 20.
     /// Каждый слот перебирает сиды генератора детерминированно (сид = f(номер, попытка)), пока уровень
     /// не пройдёт Core, солвер, доказательство cannotLose и не попадёт в полосу % побед бота.
     /// </summary>
@@ -61,13 +63,13 @@ namespace TileMatch.LevelTools.Generator
                 Template(1, "обучение basics", TutorialTemplates.Basics),
                 Template(2, "обучение layers", TutorialTemplates.Layers),
                 Template(3, "обучение combo", TutorialTemplates.Combo),
-                Lemma(4, Silhouette.Rect, 4, 3, 2),
-                Lemma(5, Silhouette.Diamond, 4, 0, 2),
-                Towers(6, 4, new[] { 2, 2, 1 }),
-                Towers(7, 4, new[] { 2, 2, 2 }),
-                Towers(8, 5, new[] { 3, 2, 2 }),
-                Towers(9, 5, new[] { 3, 3, 2 }),
-                Towers(10, 6, new[] { 3, 3, 3 }),
+                Starter(4, 8, 8, 24, 30),
+                Starter(5, 8, 8, 27, 33),
+                Starter(6, 8, 8, 30, 36),
+                Starter(7, 8, 8, 30, 39),
+                Starter(8, 8, 9, 33, 42),
+                Starter(9, 8, 9, 36, 45),
+                Starter(10, 9, 9, 36, 45),
                 Regular(11, "easy", 0.95, 1.0, Easy(36, 45)),
                 Regular(12, "easy", 0.90, 0.97, EasyTree()),
                 Regular(13, "medium", 0.75, 0.89, Medium(9, 9, 48, 63)),
@@ -116,34 +118,21 @@ namespace TileMatch.LevelTools.Generator
             Build = _ => build()
         };
 
-        private static LevelSlot Lemma(int number, Silhouette silhouette, int a, int b, int layers) => new LevelSlot
+        /// <summary>
+        /// Лёгкий уровень после обучения (решение владельца 28.11): без cannotLose, средний бот 90–99%,
+        /// случайный бот ≤ 70% (<see cref="Validation.ValidatorOptions.MaxRandomWinRate"/>). 2–4 слоя, 8–9 видов (п. 5).
+        /// </summary>
+        private static LevelSlot Starter(int number, int minKinds, int maxKinds, int minTiles, int maxTiles) => new LevelSlot
         {
-            Number = number, Difficulty = "easy", MinWin = 1.0, MaxWin = 1.0,
-            Description = $"cannotLose по лемме, 3 вида, {silhouette}",
-            Build = rng =>
+            Number = number, Difficulty = "easy", MinWin = 0.90, MaxWin = 0.99,
+            MaxRandomWin = Validation.ValidatorOptions.MaxRandomWinRate,
+            Description = $"easy после обучения, {minKinds}–{maxKinds} видов, {minTiles}–{maxTiles} плиток",
+            Build = rng => BuildRegular(new RegularParams
             {
-                List<GenTile> tiles = LayoutGenerator.Build(LayoutGenerator.Footprint(silhouette, a, b), layers,
-                    0.5 + 0.3 * rng.NextDouble(), rng);
-                if (!KindAssigner.Assign(tiles, 3, 2, 0.5, rng)) return null;
-                var level = new GenLevel { CannotLose = true, KindCount = 3, GeneratorName = "lemma" };
-                level.Tiles.AddRange(tiles);
-                level.Silhouette = silhouette.ToString().ToLowerInvariant();
-                level.GeneratorParams = $"silhouette={silhouette};a={a};b={b};layers={layers}";
-                return level;
-            }
-        };
-
-        private static LevelSlot Towers(int number, int kinds, int[] elements) => new LevelSlot
-        {
-            Number = number, Difficulty = "easy", MinWin = 1.0, MaxWin = 1.0,
-            Description = $"cannotLose перебором, {kinds} видов, башни {string.Join("/", elements)}",
-            Build = rng =>
-            {
-                var level = new GenLevel { CannotLose = true, KindCount = kinds, GeneratorName = "towers" };
-                level.Tiles.AddRange(TowerBuilder.Build(elements, kinds, rng));
-                level.GeneratorParams = $"kinds={kinds};elements={string.Join("/", elements)}";
-                return level;
-            }
+                MinKinds = minKinds, MaxKinds = maxKinds, MinTiles = minTiles, MaxTiles = maxTiles,
+                MinLayers = 2, MaxLayers = 4, MinDensity = 0.4, MaxDensity = 0.8,
+                MinOpen = 1, MaxOpen = 2, MinPNew = 0.2, MaxPNew = 0.6
+            }, rng)
         };
 
         private static LevelSlot Regular(int number, string difficulty, double minWin, double maxWin, RegularParams p) =>
@@ -243,7 +232,9 @@ namespace TileMatch.LevelTools.Generator
             }
             BotRunResult bot = new AveragePlayerBot(board).Run(id, botGames);
             win = bot.WinRate;
-            return win >= slot.MinWin - 1e-9 && win <= slot.MaxWin + 1e-9;
+            if (win < slot.MinWin - 1e-9 || win > slot.MaxWin + 1e-9) return false;
+            if (slot.MaxRandomWin < 1.0 && new RandomBot(board).Run(id, botGames).WinRate > slot.MaxRandomWin + 1e-9) return false;
+            return true;
         }
 
         private static string WriteFile(string file, GenLevel level, string json, bool force)

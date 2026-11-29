@@ -54,6 +54,8 @@ namespace TileMatch.LevelTools.Validation
         public ExploreResult Proof { get; internal set; }
         public CannotLoseProof ProofKind { get; internal set; }
         public BotRunResult Bot { get; internal set; }
+        /// <summary>Случайный бот (<see cref="RandomBot"/>) на том же числе партий.</summary>
+        public BotRunResult RandomBot { get; internal set; }
 
         public List<string> RequiresIds { get; } = new List<string>();
         public bool ComboEnabled { get; internal set; }

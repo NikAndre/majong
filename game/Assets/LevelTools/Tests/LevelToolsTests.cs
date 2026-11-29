@@ -140,6 +140,16 @@ namespace TileMatch.LevelTools.Tests
         }
 
         [Test]
+        public void RandomBot_DeterministicAndNeverLosesCannotLose()
+        {
+            Board tree = LoadBoard(Example("02-shape-tree-illustration.json"));
+            BotRunResult a = new RandomBot(tree).Run("ny-012", 300);
+            BotRunResult b = new RandomBot(tree).Run("ny-012", 300);
+            Assert.AreEqual(a.Wins, b.Wins);
+            Assert.AreEqual(300, new RandomBot(LoadBoard(Example("01-tutorial-basics.json"))).Run("ny-001", 300).Wins);
+        }
+
+        [Test]
         public void Bot_NeverLosesCannotLoseExample()
         {
             BotRunResult r = new AveragePlayerBot(LoadBoard(Example("01-tutorial-basics.json"))).Run("ny-001", 300);
@@ -204,13 +214,13 @@ namespace TileMatch.LevelTools.Tests
                 int number = i == 2 ? 4 : i + 1; // пропуск номера 3
                 var tiles = new List<(int, int, int, int)>();
                 for (int t = 0; t < 24; t++) tiles.Add((2 * (t % 6), 2 * (t / 6), 0, t % 8));
-                string json = MakeLevel(8, tiles, false, diffs[i]).Replace("\"id\":\"test-0001\"", $"\"id\":\"test-000{number}\"")
+                string json = MakeLevel(8, tiles, i == 0, diffs[i]).Replace("\"id\":\"test-0001\"", $"\"id\":\"test-000{number}\"")
                     .Replace("\"number\":1", $"\"number\":{number}");
                 reports.Add(LevelValidator.Validate("t" + i, json, new ValidatorOptions { BotGames = 0 }));
             }
             List<SetIssue> issues = LevelSetValidator.Validate(reports, null, false);
             Assert.IsTrue(issues.Exists(i => i.Rule == "18" && i.IsError), "пропуск номера");
-            Assert.IsTrue(issues.Exists(i => i.Rule == "19" && i.IsError), "первые 10 без cannotLose");
+            Assert.IsTrue(issues.Exists(i => i.Rule == "19" && i.IsError), "cannotLose у неучебного уровня");
             Assert.IsTrue(issues.Exists(i => i.Rule == "21" && i.IsError), "комбо включено без обучающего уровня");
         }
 

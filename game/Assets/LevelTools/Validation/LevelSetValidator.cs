@@ -41,7 +41,6 @@ namespace TileMatch.LevelTools.Validation
     /// </summary>
     public static class LevelSetValidator
     {
-        public const int FirstLevelsCannotLose = 10;
         public const int SawMin = 5;
         public const int SawMax = 7;
         public const int MechanicSpacing = 15;
@@ -109,15 +108,26 @@ namespace TileMatch.LevelTools.Validation
             }
         }
 
-        // п. 19: первые 10 уровней последовательности — cannotLose (какие «первые» при нескольких паках — §18, вопрос 1).
+        // п. 19 (решение владельца 28.11, было «первые 10»): обучающие уровни в начале последовательности
+        // (подряд с номера 1) — cannotLose; у уровня без tutorial cannotLose — ошибка.
         private static void CheckFirstLevels(string sequence, List<LevelReport> seq, List<SetIssue> issues)
         {
+            bool inLeadingTutorials = true;
+            int expected = 1;
             for (int i = 0; i < seq.Count; i++)
             {
                 LevelReport r = seq[i];
-                if (r.Number > FirstLevelsCannotLose) break;
-                if (r.Level != null && !r.Level.CannotLose)
-                    issues.Add(new SetIssue("19", true, r.Id, $"уровень {r.Number} из первых {FirstLevelsCannotLose} без cannotLose"));
+                if (r.Level == null) continue;
+                bool tutorial = r.Level.Tutorial != null;
+                if (inLeadingTutorials && (!tutorial || r.Number != expected)) inLeadingTutorials = false;
+                if (inLeadingTutorials)
+                {
+                    expected++;
+                    if (!r.Level.CannotLose)
+                        issues.Add(new SetIssue("19", true, r.Id, $"обучающий уровень {r.Number} в начале последовательности без cannotLose"));
+                }
+                if (!tutorial && r.Level.CannotLose)
+                    issues.Add(new SetIssue("19", true, r.Id, $"cannotLose у уровня {r.Number} без tutorial: вне обучения проиграть должно быть можно"));
             }
         }
 

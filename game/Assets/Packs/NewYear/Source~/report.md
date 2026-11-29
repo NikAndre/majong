@@ -37,18 +37,21 @@
 
 Состав при принятых заменах: `christmas_tree, red_ball, wreath, star, gift, snowman, mitten, stocking, candy_cane, gingerbread, tangerine, bell, candle, gingerbread_house, santa_hat, sled, reindeer, nutcracker, cracker, clock, light_bulb, icicle, skates, cocoa_mug`.
 
-### Оттенки
+### Оттенки (итог по готовым иконкам, 28.11.2026)
 
-Подарок — зелёный с золотой лентой, хлопушка — зелёная с золотом, чтобы красных было не больше четырёх.
+Группы назначены по фактическому доминирующему цвету готовых иконок (`readability-sheet.png`), а не по плану промптов: цвета у Midjourney вышли иные (часы тёмно-бирюзовые, кружка и санки жёлтые, хлопушка красно-оранжевая, коньки мятно-бирюзовые). Те же группы записаны в `pack.json`.
 
-| hue | иконки (роадмап, `blue_ball` → `wreath`) | кол-во |
-|---|---|---|
-| red | red_ball, stocking, candy_cane, santa_hat | 4 |
-| green | christmas_tree, wreath, gift, cracker | 4 |
-| gold | star, bell, light_bulb, sparkler | 4 |
-| blue | mitten, clock, icicle, skates | 4 |
-| white | snowman, candle, snowflake | 3 |
-| brown | gingerbread, sled, reindeer, cocoa_mug | 4 |
-| orange | tangerine | 1 |
+| hue | иконки | кол-во | примечание |
+|---|---|---|---|
+| red | red_ball, santa_hat, stocking, candy_cane | 4 | красный; форма различает |
+| orange | tangerine, cracker | 2 | оранжевый; хлопушка красно-оранжевая, ближе к оранжевому, чем к красному шару |
+| gold | star, bell, sparkler, light_bulb, sled, cocoa_mug | 6 | больше 4: предупреждение импортёра №12. Кружка и санки получились жёлтыми, а не коричневыми |
+| green | christmas_tree, wreath, gift | 3 | |
+| teal | clock, mitten, skates | 3 | бирюзовый и тёмно-бирюзовый; отличается от green сдвигом к синему, у часов близко к ёлке |
+| ice | snowflake, icicle | 2 | светло-голубой, бледный |
+| white | snowman, candle | 2 | свеча кремовая с зелёной подставкой, пограничная |
+| brown | reindeer, gingerbread | 2 | пряник рыже-коричневый, ближе к оленю, чем к мандарину по насыщенности (проверить на телефоне) |
 
-7 групп × «не больше 2 на оттенок в уровне» = максимум 14 иконок на уровень, а роадмап допускает до 15 — уровень на 15 видов правило нарушит. Варианты: добавить 8-ю группу оттенков, ограничить уровни 14 видами или объединить orange с brown (максимум 12). При замене `sparkler` → `nutcracker`: щелкунчик в зелёном мундире (green 5, gold 3) или оставить `sparkler`.
+8 групп, 24 иконки, ёмкость 2×8 = 16 ≥ 15. Лимит 15 видов остаётся.
+
+Слабые места, проверить на телефоне: teal и green (часы и ёлка), orange и brown (мандарин и пряник), white и ice, candle в white. Рекомендация: перегенерировать `cocoa_mug` коричневой (какао жёлтое: ошибка по смыслу и по оттенку) и по возможности `sled` с деревом тёмнее; тогда gold станет 4, brown 3-4.

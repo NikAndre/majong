@@ -9,7 +9,7 @@ namespace TileMatch.Core.Levels
     ///
     /// Ограничения этого захода:
     /// - п. 13: наличие иконок в pack.json и группы оттенков не проверяются (нужен манифест пака);
-    /// - п. 14: прогон шагов обучения останавливается на первом шаге-бустере — бустеров в Core ещё нет.
+    /// - п. 14: шаг shuffle случаен, поэтому после него прогон не продолжается (он и так обязан быть последним).
     /// </summary>
     public static class LevelStructureValidator
     {
@@ -284,14 +284,35 @@ namespace TileMatch.Core.Levels
                     return;
                 }
                 TutorialStep s = steps[i];
-                if (!s.IsTile) return; // бустеров в Core ещё нет — дальше прогон не проверяется
-                if (!state.IsAccessible(s.Tile))
+                if (!s.IsTile)
                 {
-                    issues.Add(new LevelIssue(LevelIssueCode.TutorialStepNotAccessible, path,
-                        $"плитка {s.Tile} недоступна в момент шага"));
-                    return;
+                    // Кнопка бустера шага должна быть доступна; после действия — проверка §7, п. 7 (в Core).
+                    bool available;
+                    switch (s.Booster)
+                    {
+                        case BoosterId.Undo: available = state.Undo(); break;
+                        case BoosterId.Hint: available = state.UseHint(); break;
+                        case BoosterId.ExtraSlot: available = state.UseExtraSlot(); break;
+                        default: available = state.CanShuffle; break;
+                    }
+                    if (!available)
+                    {
+                        issues.Add(new LevelIssue(LevelIssueCode.TutorialStepNotAccessible, path,
+                            $"кнопка {s.Booster} недоступна в момент шага"));
+                        return;
+                    }
+                    if (s.Booster == BoosterId.Shuffle) return; // случайно: шаги после него не проверить (и их нет)
                 }
-                state.Tap(s.Tile);
+                else
+                {
+                    if (!state.IsAccessible(s.Tile) && !state.IsInBuffer(s.Tile))
+                    {
+                        issues.Add(new LevelIssue(LevelIssueCode.TutorialStepNotAccessible, path,
+                            $"плитка {s.Tile} недоступна в момент шага"));
+                        return;
+                    }
+                    state.Tap(s.Tile);
+                }
                 if (state.Status == GameStatus.Overflow || state.Status == GameStatus.Lost)
                 {
                     issues.Add(new LevelIssue(LevelIssueCode.TutorialStepLeadsToOverflowOrLost, path,

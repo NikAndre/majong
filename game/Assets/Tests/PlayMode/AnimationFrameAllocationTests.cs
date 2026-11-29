@@ -64,6 +64,8 @@ namespace TileMatch.Game.Tests
             Assert.That(presenter, Is.Not.Null, "PrototypeApp не стартовал (нет ViewSettings?)");
             Assert.That(presenter.Settings, Is.SameAs(app.Settings));
             Assert.That(presenter.Settings.name, Is.EqualTo("PrototypeViewSettings"), "сцена должна брать настройки из ассета");
+            Assert.That(app.Pack, Is.Not.Null, "в сцене назначен пак");
+            Assert.That(presenter.Skin.IsFromPack, Is.True, "иконки и цвета — из пака, а не заглушки");
 
             var level = presenter.State.Board.Level;
             int n = presenter.State.Board.TileCount;

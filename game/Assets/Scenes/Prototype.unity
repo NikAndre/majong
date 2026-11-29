@@ -391,6 +391,8 @@ MonoBehaviour:
   - {fileID: 4900000, guid: 77cc538a31f33f14db5294f771fd271c, type: 3}
   - {fileID: 4900000, guid: 604d53268edcccc4a85b7c8a0587d5e9, type: 3}
   - {fileID: 4900000, guid: 999e552da3420e3408e7d1741729878b, type: 3}
+  _pack: {fileID: 11400000, guid: 5df4ad2693e0ed045a1592cdd9cf37cc, type: 2}
+  _useStubIcons: 0
   _debugLevelPath: 
 --- !u!4 &2125852239
 Transform:

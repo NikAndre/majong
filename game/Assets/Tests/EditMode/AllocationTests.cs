@@ -104,5 +104,63 @@ namespace TileMatch.Core.Tests
             Assert.That(allocating, Is.LessThanOrEqualTo(1),
                 $"аллокация в {allocating} из {Attempts} замеров — горячий путь аллоцирует");
         }
+
+        /// <summary>
+        /// Бустеры и второй шанс без аллокаций: «Отмена», «Подсказка», «подсказать ход», «+1 слот», второй шанс,
+        /// взятие из буфера, «Перемешать» (на заранее созданных массивах, с проверкой ключей замков на примере 04).
+        /// </summary>
+        [TestCase(TestLevels.Example03)]
+        [TestCase(TestLevels.Example04)]
+        public void Boosters_DoNotAllocate(string file)
+        {
+            GameState g = TestLevels.NewGame(TestLevels.LoadExample(file));
+            var listener = new NullListener();
+            g.Listener = listener;
+            var buffer = new int[g.Board.TileCount];
+            var random = new SplitMixRandom(5);
+            GameSnapshot start = g.CreateSnapshot();
+            int suggested = 0, overflowHits = 0;
+
+            void Run()
+            {
+                g.RestoreFrom(start);
+                random.Reseed(5); // каждый замер проходит один и тот же путь, что и прогрев
+                // «Отмена» по льду и взятию, «подсказать ход», «Подсказка», «Перемешать».
+                int n = g.CopyAccessibleTiles(buffer);
+                g.Tap(buffer[0]);
+                g.Tap(buffer[n - 1]);
+                g.Tap(buffer[n - 1]);
+                g.Undo();
+                g.Undo();
+                suggested += g.SuggestMove();
+                g.UseHint();
+                g.Shuffle(random);
+                // Довести до переполнения: второй шанс, буфер, «Отмена» из буфера, «+1 слот».
+                for (int i = 0; i < 40 && g.Status == GameStatus.Playing; i++)
+                {
+                    n = g.CopyAccessibleTiles(buffer);
+                    if (n == 0) break;
+                    g.Tap(buffer[i % n]);
+                }
+                if (g.Status == GameStatus.Overflow)
+                {
+                    overflowHits++;
+                    g.UseSecondChance();
+                    if (g.BufferCount > 0) g.Tap(g.GetBufferTile(0));
+                    g.Undo();
+                    g.UseExtraSlot();
+                    suggested += g.SuggestMove();
+                }
+            }
+
+            TestDelegate run = Run;
+            run();
+            run();
+            Assert.That(listener.Count, Is.GreaterThan(0));
+            Assert.That(overflowHits, Is.GreaterThan(0), "замер должен пройти ветку второго шанса");
+            int allocating = CountAllocatingRuns(run, Attempts);
+            TestContext.WriteLine($"ALLOC boosters {file}: замеров с аллокацией {allocating} из {Attempts}");
+            Assert.That(allocating, Is.LessThanOrEqualTo(1), $"аллокация в {allocating} из {Attempts} замеров");
+        }
     }
 }

@@ -33,6 +33,9 @@ namespace TileMatch.Game
         private Color _iconColor;
         private Sprite _iconSprite;
         private Color _kindColor;
+        private float _iconScale = 0.62f;
+        private Color _faceUpColor;
+        private Color _backColor;
         private bool _faceDown;
 
         // Текущая поза
@@ -92,19 +95,25 @@ namespace TileMatch.Game
         }
 
         /// <summary>Привязать к плитке уровня (при загрузке уровня, не горячий путь).</summary>
-        public void Bind(int tile, int kind, bool faceDown, bool ice, int lockKeyKind)
+        /// <summary>Привязать к плитке уровня с видом kind в оформлении skin (при загрузке уровня, не горячий путь).</summary>
+        public void Bind(int tile, int kind, bool faceDown, bool ice, int lockKeyKind, LevelSkin skin)
         {
             Tile = tile;
-            _iconSprite = _sprites.GetIcon(kind);
-            _kindColor = _sprites.GetIconColor(kind);
+            _iconSprite = skin.KindIcons[kind];
+            _kindColor = skin.KindColors[kind];
+            _iconScale = skin.KindIconScale[kind];
+            _faceUpColor = skin.TileFace;
+            _backColor = skin.TileBack;
             _faceDown = faceDown;
             _ice.enabled = ice;
             _lock.enabled = lockKeyKind >= 0;
             _lockKey.enabled = lockKeyKind >= 0;
             if (lockKeyKind >= 0)
             {
-                _lockKey.sprite = _sprites.GetIcon(lockKeyKind);
-                _lockKey.color = _sprites.GetIconColor(lockKeyKind);
+                _lockKey.sprite = skin.KindIcons[lockKeyKind];
+                _lockKey.color = skin.KindColors[lockKeyKind];
+                float keyScale = skin.KindIconScale[lockKeyKind] * 0.45f; // иконка ключа на замке — меньше основной
+                _lockKey.transform.localScale = new Vector3(keyScale, keyScale, 1f);
             }
             _lock.color = _settings.Lock;
             _ice.color = _settings.Ice;
@@ -350,14 +359,16 @@ namespace TileMatch.Game
         {
             if (_faceDown)
             {
-                _faceColor = _settings.TileBack;
+                _faceColor = _backColor;
                 _icon.sprite = _sprites.Back;
+                _icon.transform.localScale = new Vector3(0.62f, 0.62f, 1f);
                 _iconColor = new Color(1f, 1f, 1f, 0.85f);
             }
             else
             {
-                _faceColor = _settings.TileFace;
+                _faceColor = _faceUpColor;
                 _icon.sprite = _iconSprite;
+                _icon.transform.localScale = new Vector3(_iconScale, _iconScale, 1f);
                 _iconColor = _kindColor;
             }
         }

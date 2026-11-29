@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a77d4449458e0114799526f7f69ceee8, type: 3}
+  m_Name: PackDefinition
+  m_EditorClassIdentifier: TileMatch.Game::TileMatch.Game.PackDefinition
+  _id: NewYear
+  _revision: 1
+  _titleRu: "\u041D\u043E\u0432\u044B\u0439 \u0433\u043E\u0434"
+  _contentHash: 22d2f2fca13d0841f5ef121f9b258f4f0d69444d3143de85903e00e1749f3c4d
+  _primary: {r: 0.78431374, g: 0.0627451, b: 0.18039216, a: 1}
+  _secondary: {r: 0.12156863, g: 0.41960785, b: 0.22745098, a: 1}
+  _accent: {r: 0.9490196, g: 0.75686276, b: 0.30588236, a: 1}
+  _light: {r: 0.95686275, g: 0.972549, b: 0.9843137, a: 1}
+  _dark: {r: 0.07058824, g: 0.13725491, b: 0.24705882, a: 1}
+  _tileFace: {r: 1, g: 0.972549, b: 0.9098039, a: 1}
+  _hasTileEdge: 0
+  _tileEdge: {r: 0, g: 0, b: 0, a: 0}
+  _tileGlow: 0
+  _trayColor: {r: 0.105882354, g: 0.2, b: 0.34509805, a: 1}
+  _traySlotColor: {r: 0.16470589, g: 0.2901961, b: 0.49019608, a: 1}
+  _trayDecoration: {fileID: 0}
+  _trayGlow: 0
+  _icons:
+  - Id: red_ball
+    Hue: red
+    Sprite: {fileID: -716692074920584879, guid: f0e67ac1d7ad51548bd113ce12dc3fa4, type: 3}
+  - Id: santa_hat
+    Hue: red
+    Sprite: {fileID: -65051867957974237, guid: c58aa9a57c327c94eb5f12ea0dce779f, type: 3}
+  - Id: stocking
+    Hue: red
+    Sprite: {fileID: -6450148612196188406, guid: 8706d18dd16a08747a97647d96ff9fa9, type: 3}
+  - Id: candy_cane
+    Hue: red
+    Sprite: {fileID: -1309585009636757404, guid: a81a3155860f65949b93d457375b36b2, type: 3}
+  - Id: tangerine
+    Hue: orange
+    Sprite: {fileID: -543065302414226958, guid: 7238317f9fd19c2438f62adc08309046, type: 3}
+  - Id: cracker
+    Hue: orange
+    Sprite: {fileID: 8567584238836716854, guid: 894482238b549674d97b4b5a554dbb27, type: 3}
+  - Id: star
+    Hue: gold
+    Sprite: {fileID: 4815476061570213978, guid: dcc8b9c5f7ef3fd41ab70c429ae0a4e7, type: 3}
+  - Id: bell
+    Hue: gold
+    Sprite: {fileID: 3616512531535755360, guid: 6b393c8ecad151b4ca3fa080af8d242a, type: 3}
+  - Id: sparkler
+    Hue: gold
+    Sprite: {fileID: -4128786831520500779, guid: 6154467a4927b694f82505c444d66ecc, type: 3}
+  - Id: light_bulb
+    Hue: gold
+    Sprite: {fileID: 8361270425783631645, guid: c8d281e12d3c787488f9c05cd0a809ff, type: 3}
+  - Id: sled
+    Hue: gold
+    Sprite: {fileID: -528387302699613069, guid: c233c014fb5014f49a49c42b9b72fdbe, type: 3}
+  - Id: cocoa_mug
+    Hue: gold
+    Sprite: {fileID: 861496143211787769, guid: 1916ce888448f3d4abcc7a6d8554a1ba, type: 3}
+  - Id: christmas_tree
+    Hue: green
+    Sprite: {fileID: -4200692807086413745, guid: 8b09deafa6d24bb46932ce92f2ce13e8, type: 3}
+  - Id: wreath
+    Hue: green
+    Sprite: {fileID: 5750225989999433097, guid: 9bbb2569e6cdbb6419f7446739df62c9, type: 3}
+  - Id: gift
+    Hue: green
+    Sprite: {fileID: -3263582312909929260, guid: 2626a3da18c465a49853bca8d3c4698c, type: 3}
+  - Id: clock
+    Hue: teal
+    Sprite: {fileID: 8581363780399802525, guid: 4c440c11db0b740428a59e8aed5a04be, type: 3}
+  - Id: mitten
+    Hue: teal
+    Sprite: {fileID: -119091576438011335, guid: c913bcd290d66174f97b89f19805fbeb, type: 3}
+  - Id: skates
+    Hue: teal
+    Sprite: {fileID: 5930652979451927999, guid: 23f4e7217e8f8b34d99de648f13dd77f, type: 3}
+  - Id: snowflake
+    Hue: ice
+    Sprite: {fileID: -7167651861497909295, guid: f85b0a3c74219714dbb8eb93dc16f528, type: 3}
+  - Id: icicle
+    Hue: ice
+    Sprite: {fileID: -4857218843037408790, guid: c7007cd15b717b944af497298982964f, type: 3}
+  - Id: snowman
+    Hue: white
+    Sprite: {fileID: -6543393951714099525, guid: 6d76c7e3a65fdc24b9871868a5930837, type: 3}
+  - Id: candle
+    Hue: white
+    Sprite: {fileID: 1365539031471768751, guid: 6959e02e4975f4c4d88c667467a8cc81, type: 3}
+  - Id: reindeer
+    Hue: brown
+    Sprite: {fileID: 3958543925101612055, guid: d7338c5fb65f1c445ab6c94bfc19f99b, type: 3}
+  - Id: gingerbread
+    Hue: brown
+    Sprite: {fileID: 7104295447122286638, guid: a548c22e15082dd41840a3d0062702ad, type: 3}
+  _background: {fileID: 0}
+  _particlesPreset: snowfall
+  _particlesColor: {r: 0.95686275, g: 0.972549, b: 0.9843137, a: 1}
+  _particlesDensity: 1

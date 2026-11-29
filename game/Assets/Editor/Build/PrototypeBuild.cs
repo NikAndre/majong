@@ -33,6 +33,15 @@ namespace TileMatch.EditorTools
         [MenuItem("Tile Match/Prototype/Собрать сцену")]
         public static void SetupScene()
         {
+            // Паки: проверить и собрать PackDefinition (прототипный режим — без фона можно).
+            // Пак сцены — первый собранный по алфавиту папок; путь, а не ссылка: OpenScene ниже выгрузит объекты.
+            string packPath = null;
+            foreach (PackImportResult r in PackImporter.ImportAll(PackImportOptions.Prototype))
+            {
+                if (!r.Success) throw new InvalidOperationException("Пак " + r.Folder + " не собран, см. лог");
+                if (packPath == null) packPath = AssetDatabase.GetAssetPath(r.Definition);
+            }
+
             if (!File.Exists(ScenePath))
             {
                 if (!AssetDatabase.CopyAsset(TemplateScenePath, ScenePath))
@@ -65,6 +74,7 @@ namespace TileMatch.EditorTools
 
             var so = new SerializedObject(app);
             so.FindProperty("_settings").objectReferenceValue = settings;
+            so.FindProperty("_pack").objectReferenceValue = packPath != null ? AssetDatabase.LoadAssetAtPath<PackDefinition>(packPath) : null;
             SerializedProperty list = so.FindProperty("_levels");
             list.arraySize = levels.Length;
             for (int i = 0; i < levels.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = levels[i];
@@ -77,7 +87,7 @@ namespace TileMatch.EditorTools
             // Проверка: ссылка на настройки действительно записана в сцену (P1-1 QA 28.11).
             if (app.Settings != settings || !File.ReadAllText(ScenePath).Contains(AssetDatabase.AssetPathToGUID(SettingsPath)))
                 throw new InvalidOperationException("В сцене не сохранилась ссылка на " + SettingsPath);
-            Debug.Log($"[PrototypeBuild] Сцена {ScenePath}: уровней {levels.Length}.");
+            Debug.Log($"[PrototypeBuild] Сцена {ScenePath}: уровней {levels.Length}, пак {(app.Pack != null ? app.Pack.Id : "нет (заглушки)")}.");
         }
 
         /// <summary>Development-APK: IL2CPP, ARM64, только сцена прототипа. В batchmode при ошибке — код выхода 1.</summary>

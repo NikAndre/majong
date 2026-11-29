@@ -12,21 +12,29 @@ namespace TileMatch.Core.Tests
     /// </summary>
     public sealed class InvariantTests
     {
-        /// <summary>Сверить всё, что GameState хранит инкрементально, с пересчётом с нуля.</summary>
+        /// <summary>
+        /// Сверить всё, что GameState хранит инкрементально, с пересчётом с нуля.
+        /// brokenIce != null — строгий режим для партий только из тапов (лёд и «?» однозначны);
+        /// null — общий режим для партий с бустерами, вторым шансом и «Отменой».
+        /// </summary>
         internal static void AssertInvariants(GameState g, ISet<int> brokenIce, string where)
         {
             Board b = g.Board;
             int n = b.TileCount;
             int onBoard = 0, accessible = 0;
-            var takenOfKind = new int[Board.MaxKinds];
+            var total = new int[Board.MaxKinds];
+            var onBoardOfKind = new int[Board.MaxKinds];
+            var bufferOfKind = new int[Board.MaxKinds];
+            var currentKinds = new int[Board.MaxKinds];
             for (int t = 0; t < n; t++)
             {
-                if (!g.IsOnBoard(t))
-                {
-                    takenOfKind[b.GetKind(t)]++;
-                    continue;
-                }
+                total[b.GetKind(t)]++;
+                currentKinds[g.GetKind(t)]++;
+                Assert.That(g.IsOnBoard(t) && g.IsInBuffer(t), Is.False, $"{where}: плитка {t} и на поле, и в буфере");
+                if (g.IsInBuffer(t)) bufferOfKind[g.GetKind(t)]++;
+                if (!g.IsOnBoard(t)) continue;
                 onBoard++;
+                onBoardOfKind[g.GetKind(t)]++;
                 int cover = 0;
                 foreach (int c in b.GetCoverers(t).ToArray())
                 {
@@ -41,31 +49,55 @@ namespace TileMatch.Core.Tests
                 Assert.That(g.IsAccessible(t), Is.EqualTo(acc), $"{where}: доступность плитки {t}");
                 if (acc) accessible++;
 
-                // Без «Отмены» перекрытие только убывает: «?» рубашкой вверх ⇔ скрытая и всё ещё закрыта.
-                Assert.That(g.IsFaceDown(t), Is.EqualTo(b.IsHidden(t) && cover > 0), $"{where}: «?» плитки {t}");
-                Assert.That(g.HasIntactIce(t), Is.EqualTo(b.HasIce(t) && !brokenIce.Contains(t)), $"{where}: лёд плитки {t}");
+                if (brokenIce != null)
+                {
+                    // Только тапы: перекрытие лишь убывает — «?» рубашкой вверх ⇔ скрытая и всё ещё закрыта.
+                    Assert.That(g.IsFaceDown(t), Is.EqualTo(b.IsHidden(t) && cover > 0), $"{where}: «?» плитки {t}");
+                    Assert.That(g.HasIntactIce(t), Is.EqualTo(b.HasIce(t) && !brokenIce.Contains(t)), $"{where}: лёд плитки {t}");
+                }
+                else
+                {
+                    // С «Отменой» перевёрнутая «?» может снова оказаться закрытой, но открытая рубашкой вверх не бывает.
+                    if (g.IsFaceDown(t)) Assert.That(b.IsHidden(t) && cover > 0, $"{where}: «?» плитки {t}");
+                    if (g.HasIntactIce(t)) Assert.That(b.HasIce(t), $"{where}: лёд плитки {t}");
+                }
             }
             Assert.That(g.TilesOnBoard, Is.EqualTo(onBoard), $"{where}: TilesOnBoard");
             Assert.That(g.AccessibleCount, Is.EqualTo(accessible), $"{where}: AccessibleCount");
+            Assert.That(currentKinds, Is.EqualTo(total), $"{where}: набор видов изменился");
 
-            // Лоток: виды подряд, счётчики по видам, сгоревшие тройки.
-            int trayTotal = 0;
+            // Буфер.
+            Assert.That(g.BufferCount, Is.InRange(0, GameState.BufferCapacity));
+            for (int i = 0; i < g.BufferCount; i++)
+                Assert.That(g.IsInBuffer(g.GetBufferTile(i)), $"{where}: буфер[{i}]");
+            int inBufferFlags = 0;
+            for (int t = 0; t < n; t++) if (g.IsInBuffer(t)) inBufferFlags++;
+            Assert.That(inBufferFlags, Is.EqualTo(g.BufferCount), $"{where}: BufferCount");
+
+            // Лоток: виды подряд, не больше 2 каждого, баланс видов.
+            Assert.That(g.TrayCount, Is.InRange(0, g.TrayCapacity));
             var seenKinds = new HashSet<int>();
             int prevKind = -1;
+            var trayOfKind = new int[Board.MaxKinds];
             for (int s = 0; s < g.TrayCount; s++)
             {
-                int k = b.GetKind(g.GetTrayTile(s));
+                int k = g.GetKind(g.GetTrayTile(s));
+                trayOfKind[k]++;
+                Assert.That(g.IsOnBoard(g.GetTrayTile(s)) || g.IsInBuffer(g.GetTrayTile(s)), Is.False, $"{where}: плитка лотка на поле");
                 if (k != prevKind)
                 {
                     Assert.That(seenKinds.Add(k), Is.True, $"{where}: вид {k} в лотке не подряд");
                     prevKind = k;
                 }
             }
+            int trayTotal = 0;
             for (int k = 0; k < Board.MaxKinds; k++)
             {
                 trayTotal += g.GetTrayCountOfKind(k);
-                Assert.That(g.GetTrayCountOfKind(k), Is.EqualTo(takenOfKind[k] % 3), $"{where}: в лотке вида {k}");
-                Assert.That(g.GetBurnedTriples(k), Is.EqualTo(takenOfKind[k] / 3), $"{where}: сгорело троек вида {k}");
+                Assert.That(g.GetTrayCountOfKind(k), Is.EqualTo(trayOfKind[k]), $"{where}: счётчик лотка вида {k}");
+                Assert.That(trayOfKind[k], Is.LessThanOrEqualTo(2), $"{where}: в лотке 3 плитки вида {k}");
+                Assert.That(onBoardOfKind[k] + trayOfKind[k] + bufferOfKind[k] + 3 * g.GetBurnedTriples(k), Is.EqualTo(total[k]),
+                    $"{where}: баланс вида {k}");
             }
             Assert.That(g.TrayCount, Is.EqualTo(trayTotal), $"{where}: TrayCount");
         }
@@ -121,6 +153,85 @@ namespace TileMatch.Core.Tests
                 brokenIce.Clear();
                 AssertInvariants(g, brokenIce, $"партия {game}, Reset");
             }
+        }
+
+        /// <summary>
+        /// Случайные партии со всеми действиями §7.6: тап (поле и буфер), «Отмена», «Подсказка», «Перемешать», «+1 слот»,
+        /// второй шанс, отказ. После каждого действия — полный пересчёт; снимок посреди партии восстанавливается точно.
+        /// </summary>
+        [TestCase(TestLevels.Example01)]
+        [TestCase(TestLevels.Example02)]
+        [TestCase(TestLevels.Example03)]
+        [TestCase(TestLevels.Example04)]
+        public void RandomGamesWithBoosters_CountersMatchFullRecount(string file)
+        {
+            var board = new Board(TestLevels.LoadExample(file));
+            var g = new GameState(board) { SecondChanceLimit = 2 };
+            var rng = new Random(77);
+            var shuffleRng = new SplitMixRandom(77);
+            var buffer = new int[board.TileCount];
+            var keyA = new ulong[g.StateKeyLength];
+            var keyB = new ulong[g.StateKeyLength];
+            GameSnapshot snap = g.CreateSnapshot();
+            var outcomes = new Dictionary<GameStatus, int>();
+
+            for (int game = 0; game < 40; game++)
+            {
+                g.Reset();
+                int step = 0;
+                bool snapped = false;
+                int snapTray = 0, snapBuffer = 0, snapUndo = 0;
+                while ((g.Status == GameStatus.Playing || g.Status == GameStatus.Overflow) && step < 400)
+                {
+                    step++;
+                    string where = $"партия {game}, шаг {step}";
+                    if (g.Status == GameStatus.Overflow)
+                    {
+                        int r = rng.Next(3);
+                        if (r == 0 && g.CanUseSecondChance) g.UseSecondChance();
+                        else if (r == 1 && g.CanUseExtraSlot) g.UseExtraSlot();
+                        else if (!g.UseSecondChance() && !g.UseExtraSlot()) g.DeclineRescue();
+                        AssertInvariants(g, null, where + " (Overflow)");
+                        continue;
+                    }
+                    int roll = rng.Next(100);
+                    if (roll < 8 && g.CanUndo) g.Undo();
+                    else if (roll < 12 && g.CanUseHint) g.UseHint();
+                    else if (roll < 15 && g.CanShuffle) g.Shuffle(shuffleRng);
+                    else if (roll < 17 && g.CanUseExtraSlot) g.UseExtraSlot();
+                    else if (g.BufferCount > 0 && roll < 40) g.Tap(g.GetBufferTile(rng.Next(g.BufferCount)));
+                    else
+                    {
+                        int n = g.CopyAccessibleTiles(buffer);
+                        if (n == 0) Assert.That(g.BufferCount, Is.GreaterThan(0), where + ": нет хода в Playing");
+                        else g.Tap(buffer[rng.Next(n)]);
+                    }
+                    AssertInvariants(g, null, where);
+                    if (g.Status == GameStatus.Playing && g.UsedBoosters)
+                        Assert.That(g.AreLockKeysReachable(), where + ": ключи замков недостижимы");
+
+                    if (!snapped && step == 6 && g.Status == GameStatus.Playing)
+                    {
+                        g.CaptureTo(snap);
+                        g.WriteStateKey(keyA);
+                        snapTray = g.TrayCount; snapBuffer = g.BufferCount; snapUndo = g.UndoDepth;
+                        snapped = true;
+                    }
+                }
+                outcomes.TryGetValue(g.Status, out int c);
+                outcomes[g.Status] = c + 1;
+                if (snapped)
+                {
+                    g.RestoreFrom(snap);
+                    g.WriteStateKey(keyB);
+                    Assert.That(keyB, Is.EqualTo(keyA));
+                    Assert.That(g.TrayCount, Is.EqualTo(snapTray));
+                    Assert.That(g.BufferCount, Is.EqualTo(snapBuffer));
+                    Assert.That(g.UndoDepth, Is.EqualTo(snapUndo));
+                    AssertInvariants(g, null, $"партия {game}, RestoreFrom");
+                }
+            }
+            TestContext.WriteLine($"{file}: " + string.Join(", ", outcomes));
         }
 
         /// <summary>

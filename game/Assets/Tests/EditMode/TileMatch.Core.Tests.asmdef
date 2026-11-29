@@ -4,7 +4,9 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "TileMatch.Core"
+        "TileMatch.Core",
+        "TileMatch.Game",
+        "TileMatch.Editor"
     ],
     "includePlatforms": [
         "Editor"

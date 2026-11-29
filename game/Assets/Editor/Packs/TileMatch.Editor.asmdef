@@ -1,0 +1,19 @@
+{
+    "name": "TileMatch.Editor",
+    "rootNamespace": "TileMatch.EditorTools",
+    "references": [
+        "TileMatch.Core",
+        "TileMatch.Game"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

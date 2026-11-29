@@ -59,7 +59,9 @@ namespace TileMatch.Core.Rules
         void OnTileRevealed(int tile);
 
         /// <summary>
-        /// Тройка сгорела: плитки a, b, c занимали места firstSlot..firstSlot+2, плитки правее сдвинулись влево на 3.
+        /// Тройка сгорела. После тапа плитки a, b, c занимали места firstSlot..firstSlot+2, плитки правее сдвинулись влево на 3.
+        /// После «Подсказки» (§7.6) тройка собрана мимо лотка: firstSlot — место первой её плитки в лотке или -1,
+        /// если в лотке её плиток не было; остальные плитки тройки взяты с поля или из буфера.
         /// comboStreak — счётчик серии s после этого сгорания (§8.3).
         /// </summary>
         void OnTripleBurned(int kind, int tileA, int tileB, int tileC, int firstSlot, int comboStreak);
@@ -70,8 +72,27 @@ namespace TileMatch.Core.Rules
         /// <summary>Вход в Overflow: лоток полон после хода (§7.6, событие overflow).</summary>
         void OnOverflow();
 
-        void OnWon();
+        /// <summary>Победа с флагами для звёзд и аналитики (§7.6).</summary>
+        void OnWon(bool usedSecondChance, bool usedBoosters);
 
         void OnLost(LossReason reason);
+
+        /// <summary>Второй шанс: плитка ушла из лотка на место bufferSlot буфера; лоток сдвинулся влево.</summary>
+        void OnTileToBuffer(int tile, int bufferSlot);
+
+        /// <summary>«Отмена» взятия: плитка вернулась на поле (bufferSlot = -1) или на место bufferSlot буфера; лоток сдвинулся влево.</summary>
+        void OnTileReturned(int tile, int bufferSlot);
+
+        /// <summary>«Отмена»: плитка снова закрыта (вернулась перекрывающая). «?» при этом не переворачивается обратно.</summary>
+        void OnTileClosed(int tile);
+
+        /// <summary>«Отмена» разбития льда: лёд вернулся.</summary>
+        void OnIceRestored(int tile);
+
+        /// <summary>«Перемешать»: виды незапертых плиток на поле переставлены, читать заново через GameState.GetKind.</summary>
+        void OnShuffled();
+
+        /// <summary>«+1 слот»: лоток вмещает capacity плиток.</summary>
+        void OnTrayCapacityChanged(int capacity);
     }
 }

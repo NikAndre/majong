@@ -30,6 +30,10 @@ namespace TileMatch.Game.Tests
             Directory.CreateDirectory(outDir);
             var settings = ScriptableObject.CreateInstance<ViewSettings>();
             StubSprites sprites = StubSprites.Create();
+            PackDefinition pack = null;
+#if UNITY_EDITOR
+            pack = UnityEditor.AssetDatabase.LoadAssetAtPath<PackDefinition>("Assets/Generated/Packs/NewYear/PackDefinition.asset");
+#endif
 
             foreach (string id in new[] { "main-0001", "main-0020" })
             {
@@ -49,7 +53,11 @@ namespace TileMatch.Game.Tests
                     presenter.Init(settings, sprites, cam, (st, d) => { });
                     presenter.SafeAreaOverride = new Rect(0, s.bottomInset, s.w, s.h - s.topInset - s.bottomInset);
                     string path = Path.Combine(Application.dataPath, "Levels", "Main", id + ".json");
-                    presenter.StartLevel(LevelLoader.Load(File.ReadAllText(path)).Level);
+                    LevelDefinition levelDef = LevelLoader.Load(File.ReadAllText(path)).Level;
+                    cam.backgroundColor = pack != null ? pack.Dark : settings.Background;
+                    presenter.StartLevel(levelDef, pack != null
+                        ? LevelSkin.FromPack(pack, levelDef, sprites, settings, null)
+                        : LevelSkin.FromStubs(sprites, settings, levelDef.Kinds.Count));
 
                     // Несколько ходов, чтобы в лотке были плитки и часть поля открылась.
                     GameState g = presenter.State;
@@ -68,7 +76,7 @@ namespace TileMatch.Game.Tests
                     tex.ReadPixels(new Rect(0, 0, s.w, s.h), 0, 0);
                     tex.Apply();
                     RenderTexture.active = null;
-                    File.WriteAllBytes(Path.Combine(outDir, $"{id}-{s.name}.png"), tex.EncodeToPNG());
+                    File.WriteAllBytes(Path.Combine(outDir, $"{id}-{s.name}{(pack != null ? "-pack" : "")}.png"), tex.EncodeToPNG());
 
                     Object.Destroy(tex);
                     Object.Destroy(presenter.gameObject);
