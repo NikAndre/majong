@@ -18,6 +18,13 @@ namespace TileMatch.Game
         public Sprite Ice { get; private set; }
         public Sprite Lock { get; private set; }
         public Sprite White { get; private set; }
+        /// <summary>Круг — подложка счётчика бустера.</summary>
+        public Sprite Circle { get; private set; }
+        public Sprite UndoIcon { get; private set; }
+        public Sprite ShuffleIcon { get; private set; }
+        public Sprite HintIcon { get; private set; }
+        public Sprite ExtraSlotIcon { get; private set; }
+        public Sprite SecondChanceIcon { get; private set; }
 
         private readonly Sprite[] _icons = new Sprite[KindCount];
 
@@ -53,6 +60,12 @@ namespace TileMatch.Game
             s.Ice = Make(IceAlpha);
             s.Lock = Make(p => Fill(LockShape(p)));
             s.White = Make(p => 1f);
+            s.Circle = Make(p => Fill(p.magnitude - 0.9f));
+            s.UndoIcon = Make(p => Fill(UndoShape(p)));
+            s.ShuffleIcon = Make(p => Fill(ShuffleShape(p)));
+            s.HintIcon = Make(p => Fill(HintShape(p)));
+            s.ExtraSlotIcon = Make(p => Fill(ExtraSlotShape(p)));
+            s.SecondChanceIcon = Make(p => Fill(SecondChanceShape(p)));
             for (int k = 0; k < KindCount; k++)
             {
                 int kind = k;
@@ -181,6 +194,63 @@ namespace TileMatch.Game
                     return Mathf.Min(Segment(p, new Vector2(-0.68f, -0.3f), new Vector2(0f, 0.4f)),
                                      Segment(p, new Vector2(0f, 0.4f), new Vector2(0.68f, -0.3f))) - 0.2f;
             }
+        }
+
+        // ------------------------------------------------------------ иконки бустеров (заглушки)
+
+        /// <summary>Треугольник с вершиной в сторону dir (единичный вектор), центр c.</summary>
+        private static float Arrowhead(Vector2 p, Vector2 c, Vector2 dir, float r)
+        {
+            Vector2 q = p - c;
+            // Повернуть так, чтобы dir смотрел вверх (+y): Triangle смотрит вершиной вверх.
+            var local = new Vector2(q.x * dir.y - q.y * dir.x, q.x * dir.x + q.y * dir.y);
+            return Triangle(local, r);
+        }
+
+        /// <summary>«Отмена»: дуга против часовой стрелки со стрелкой.</summary>
+        private static float UndoShape(Vector2 p)
+        {
+            float ring = Mathf.Abs(p.magnitude - 0.52f) - 0.12f;
+            // Вырез в левой верхней четверти: дуга на три четверти круга.
+            float arc = (p.x < -0.02f && p.y > 0.02f) ? 1f : ring;
+            float head = Arrowhead(p, new Vector2(-0.52f, 0.2f), new Vector2(0f, 1f), 0.26f);
+            return Mathf.Min(arc, head);
+        }
+
+        /// <summary>«Перемешать»: две перекрещённые стрелки вправо.</summary>
+        private static float ShuffleShape(Vector2 p)
+        {
+            float a = Segment(p, new Vector2(-0.75f, -0.45f), new Vector2(0.35f, 0.45f)) - 0.11f;
+            float b = Segment(p, new Vector2(-0.75f, 0.45f), new Vector2(0.35f, -0.45f)) - 0.11f;
+            float ha = Arrowhead(p, new Vector2(0.52f, 0.45f), new Vector2(1f, 0f), 0.22f);
+            float hb = Arrowhead(p, new Vector2(0.52f, -0.45f), new Vector2(1f, 0f), 0.22f);
+            return Mathf.Min(Mathf.Min(a, b), Mathf.Min(ha, hb));
+        }
+
+        /// <summary>«Подсказка»: лампочка.</summary>
+        private static float HintShape(Vector2 p)
+        {
+            float bulb = (p - new Vector2(0f, 0.2f)).magnitude - 0.52f;
+            float neck = Box(p - new Vector2(0f, -0.38f), new Vector2(0.22f, 0.12f));
+            float baseBox = Box(p - new Vector2(0f, -0.62f), new Vector2(0.16f, 0.08f));
+            return Mathf.Min(bulb, Mathf.Min(neck, baseBox));
+        }
+
+        /// <summary>«+1 слот»: плюс и пустое место лотка.</summary>
+        private static float ExtraSlotShape(Vector2 p)
+        {
+            float plus = Plus((p - new Vector2(-0.42f, 0f)) * 2.2f) / 2.2f;
+            float frame = Mathf.Abs(Box(p - new Vector2(0.38f, 0f), new Vector2(0.36f, 0.36f))) - 0.08f;
+            return Mathf.Min(plus, frame);
+        }
+
+        /// <summary>Второй шанс: сердце.</summary>
+        private static float SecondChanceShape(Vector2 p)
+        {
+            Vector2 q = new Vector2(Mathf.Abs(p.x), p.y + 0.1f);
+            float lobe = (q - new Vector2(0.3f, 0.25f)).magnitude - 0.38f;
+            float tip = Mathf.Max(Box(Rotate45(q), new Vector2(0.48f, 0.48f)), q.y - 0.35f);
+            return Mathf.Min(lobe, tip);
         }
 
         private static float FaceAlpha(Vector2 p)

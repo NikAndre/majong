@@ -224,6 +224,27 @@ namespace TileMatch.LevelTools.Tests
             Assert.IsTrue(issues.Exists(i => i.Rule == "21" && i.IsError), "комбо включено без обучающего уровня");
         }
 
+        /// <summary>5–7 видов — только у 3 уровней сразу после обучения (без обучения в наборе — номера 1–3).</summary>
+        [Test]
+        public void SetValidator_RampUpKinds_OnlyRightAfterTutorials()
+        {
+            var reports = new List<LevelReport>();
+            for (int number = 1; number <= 5; number++)
+            {
+                var tiles = new List<(int, int, int, int)>();
+                for (int t = 0; t < 15; t++) tiles.Add((2 * (t % 5), 2 * (t / 5), 0, t % 5));
+                string json = MakeLevel(5, tiles, false, "easy").Replace("\"id\":\"test-0001\"", $"\"id\":\"test-000{number}\"")
+                    .Replace("\"number\":1", $"\"number\":{number}");
+                LevelReport r = LevelValidator.Validate("t" + number, json, new ValidatorOptions { BotGames = 0 });
+                Assert.IsFalse(r.ToolIssues.Exists(i => i.Rule == "5"), "5 видов уровень сам по себе не отклоняет");
+                reports.Add(r);
+            }
+            List<SetIssue> issues = LevelSetValidator.Validate(reports, null, false);
+            Assert.IsFalse(issues.Exists(i => i.Rule == "5" && (i.Subject == "test-0002" || i.Subject == "test-0003")));
+            Assert.IsTrue(issues.Exists(i => i.Rule == "5" && i.IsError && i.Subject == "test-0004"));
+            Assert.IsTrue(issues.Exists(i => i.Rule == "5" && i.IsError && i.Subject == "test-0005"));
+        }
+
         [Test]
         public void SetValidator_RevisionNotBumped_IsError()
         {

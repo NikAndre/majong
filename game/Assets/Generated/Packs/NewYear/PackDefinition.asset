@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: PackDefinition
   m_EditorClassIdentifier: TileMatch.Game::TileMatch.Game.PackDefinition
   _id: NewYear
-  _revision: 1
+  _revision: 2
   _titleRu: "\u041D\u043E\u0432\u044B\u0439 \u0433\u043E\u0434"
-  _contentHash: 22d2f2fca13d0841f5ef121f9b258f4f0d69444d3143de85903e00e1749f3c4d
+  _contentHash: 9f9510a01b857a0e31342b412c26947dd9699cf9d09a43c5a459e365be52ab5c
   _primary: {r: 0.78431374, g: 0.0627451, b: 0.18039216, a: 1}
   _secondary: {r: 0.12156863, g: 0.41960785, b: 0.22745098, a: 1}
   _accent: {r: 0.9490196, g: 0.75686276, b: 0.30588236, a: 1}
@@ -64,7 +64,7 @@ MonoBehaviour:
     Hue: gold
     Sprite: {fileID: -528387302699613069, guid: c233c014fb5014f49a49c42b9b72fdbe, type: 3}
   - Id: cocoa_mug
-    Hue: gold
+    Hue: brown
     Sprite: {fileID: 861496143211787769, guid: 1916ce888448f3d4abcc7a6d8554a1ba, type: 3}
   - Id: christmas_tree
     Hue: green

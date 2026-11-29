@@ -263,8 +263,42 @@ namespace TileMatch.Core.Tests
             List<PackIssue> issues = Validate(NewYearDir, PackImportOptions.Prototype);
             Assert.That(issues.Where(i => i.IsError), Is.Empty, string.Join("\n", issues));
             TestContext.WriteLine("NewYear:\n" + string.Join("\n", issues));
-            Assert.That(issues.Any(i => i.Code == PackIssueCode.IconTouchesEdge && i.Path.Contains("icicle")),
-                "icicle упирается в край холста — предупреждение для art-director");
+            // Только правила, а не состояние арта: предупреждения по конкретным иконкам меняются вместе с паком.
+            PackManifest m = PackManifestParser.Parse(File.ReadAllText(Path.Combine(NewYearDir, "pack.json")), new List<PackIssue>());
+            Assert.That(m.HueCapacity, Is.GreaterThanOrEqualTo(PackManifest.RequiredHueCapacity));
+        }
+
+        /// <summary>Правило рамки на синтетической иконке: рисунок касается края — предупреждение, не ошибка.</summary>
+        [Test]
+        public void IconTouchingEdge_IsWarningOnly()
+        {
+            var issues = new List<PackIssue>();
+            PackImporter.CheckIcon(DiskPng(512, 256, 130, 130), "edge.png", issues);
+            string all = string.Join("; ", issues);
+            Assert.That(issues.Where(i => i.IsError), Is.Empty, all);
+            Assert.That(issues.Any(i => i.Code == PackIssueCode.IconTouchesEdge && !i.IsError), all);
+
+            issues.Clear();
+            PackImporter.CheckIcon(DiskPng(512, 256, 256, 180), "center.png", issues);
+            Assert.That(issues.Any(i => i.Code == PackIssueCode.IconTouchesEdge), Is.False, string.Join("; ", issues));
+        }
+
+        /// <summary>Прозрачный PNG size×size с непрозрачным кругом радиуса r в (cx, cy).</summary>
+        private static byte[] DiskPng(int size, int cx, int cy, int r)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    int dx = x - cx, dy = y - cy;
+                    px[y * size + x] = dx * dx + dy * dy <= r * r ? new Color32(30, 120, 200, 255) : new Color32(0, 0, 0, 0);
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            byte[] png = tex.EncodeToPNG();
+            Object.DestroyImmediate(tex);
+            return png;
         }
 
         [Test]

@@ -47,8 +47,8 @@ namespace TileMatch.LevelTools.Generator
 
     /// <summary>
     /// 20 уровней прототипа в общей последовательности (Levels/Main, §11), «пилой»:
-    /// 1–3 обучение (basics, layers, combo) с cannotLose по лемме; 4–10 easy без cannotLose (решение владельца 28.11:
-    /// средний бот 90–99%, случайный ≤ 70%); 11–20 «пила» по 8+ видов, hard на 15 и 20.
+    /// 1–3 обучение (basics, layers, combo) с cannotLose по лемме; 4–7 easy без cannotLose (решение владельца 28.11:
+    /// средний бот 90–99%, случайный ≤ 70%; 4–6 — разгон 5–7 видов, 29.11); 8–9 medium, hard на 10, 15, 20 (п. 20, P2-1).
     /// Каждый слот перебирает сиды генератора детерминированно (сид = f(номер, попытка)), пока уровень
     /// не пройдёт Core, солвер, доказательство cannotLose и не попадёт в полосу % побед бота.
     /// </summary>
@@ -63,19 +63,19 @@ namespace TileMatch.LevelTools.Generator
                 Template(1, "обучение basics", TutorialTemplates.Basics),
                 Template(2, "обучение layers", TutorialTemplates.Layers),
                 Template(3, "обучение combo", TutorialTemplates.Combo),
-                Starter(4, 8, 8, 24, 30),
-                Starter(5, 8, 8, 27, 33),
-                Starter(6, 8, 8, 30, 36),
+                Starter(4, 5, 5, 24, 33, minLayers: 3, minOpen: 2, maxOpen: 3, minPNew: 0.5, maxPNew: 0.9),
+                Starter(5, 6, 6, 24, 30),
+                Starter(6, 7, 7, 27, 33),
                 Starter(7, 8, 8, 30, 39),
-                Starter(8, 8, 9, 33, 42),
-                Starter(9, 8, 9, 36, 45),
-                Starter(10, 9, 9, 36, 45),
+                Ramp(Regular(8, "medium", 0.78, 0.86, Medium(8, 9, 36, 48))),
+                Ramp(Regular(9, "medium", 0.70, 0.80, Medium(9, 9, 42, 54))),
+                Regular(10, "hard", 0.30, 0.55, Hard(9, 10, 45, 66)),
                 Regular(11, "easy", 0.95, 1.0, Easy(36, 45)),
                 Regular(12, "easy", 0.90, 0.97, EasyTree()),
                 Regular(13, "medium", 0.75, 0.89, Medium(9, 9, 48, 63)),
                 Regular(14, "medium", 0.60, 0.80, Medium(9, 10, 54, 72)),
                 Regular(15, "hard", 0.25, 0.50, Hard(10, 11, 66, 90)),
-                Regular(16, "easy", 0.92, 1.0, Easy(42, 54)),
+                Regular(16, "easy", 0.92, 0.99, Easy(42, 54)),
                 Regular(17, "medium", 0.75, 0.89, Medium(9, 10, 54, 69)),
                 Regular(18, "medium", 0.65, 0.82, Medium(10, 10, 60, 78)),
                 Regular(19, "medium", 0.60, 0.75, Medium(10, 11, 66, 84)),
@@ -120,9 +120,10 @@ namespace TileMatch.LevelTools.Generator
 
         /// <summary>
         /// Лёгкий уровень после обучения (решение владельца 28.11): без cannotLose, средний бот 90–99%,
-        /// случайный бот ≤ 70% (<see cref="Validation.ValidatorOptions.MaxRandomWinRate"/>). 2–4 слоя, 8–9 видов (п. 5).
+        /// случайный бот ≤ 70% (<see cref="Validation.ValidatorOptions.MaxRandomWinRate"/>). 2–4 слоя; 5–7 видов на разгоне 4–6, дальше 8–9 (п. 5).
         /// </summary>
-        private static LevelSlot Starter(int number, int minKinds, int maxKinds, int minTiles, int maxTiles) => new LevelSlot
+        private static LevelSlot Starter(int number, int minKinds, int maxKinds, int minTiles, int maxTiles,
+            int minLayers = 2, int minOpen = 1, int maxOpen = 2, double minPNew = 0.2, double maxPNew = 0.6) => new LevelSlot
         {
             Number = number, Difficulty = "easy", MinWin = 0.90, MaxWin = 0.99,
             MaxRandomWin = Validation.ValidatorOptions.MaxRandomWinRate,
@@ -130,10 +131,17 @@ namespace TileMatch.LevelTools.Generator
             Build = rng => BuildRegular(new RegularParams
             {
                 MinKinds = minKinds, MaxKinds = maxKinds, MinTiles = minTiles, MaxTiles = maxTiles,
-                MinLayers = 2, MaxLayers = 4, MinDensity = 0.4, MaxDensity = 0.8,
-                MinOpen = 1, MaxOpen = 2, MinPNew = 0.2, MaxPNew = 0.6
+                MinLayers = minLayers, MaxLayers = 4, MinDensity = 0.4, MaxDensity = 0.8,
+                MinOpen = minOpen, MaxOpen = maxOpen, MinPNew = minPNew, MaxPNew = maxPNew
             }, rng)
         };
+
+        /// <summary>Слот на подъёме к первому hard (отчёт QA 29.11, P2-1): ещё и случайный бот ≤ 70%.</summary>
+        private static LevelSlot Ramp(LevelSlot slot)
+        {
+            slot.MaxRandomWin = Validation.ValidatorOptions.MaxRandomWinRate;
+            return slot;
+        }
 
         private static LevelSlot Regular(int number, string difficulty, double minWin, double maxWin, RegularParams p) =>
             new LevelSlot

@@ -32,7 +32,9 @@ namespace TileMatch.Game
 
         [Header("Экран, доли безопасной зоны")]
         [SerializeField, Range(0.04f, 0.2f)] private float _hudBand = 0.08f;
-        [SerializeField, Range(0.08f, 0.25f)] private float _trayBand = 0.15f;
+        [SerializeField, Range(0.08f, 0.25f)] private float _trayBand = 0.12f;
+        [Tooltip("Панель бустеров под лотком, доля высоты безопасной зоны.")]
+        [SerializeField, Range(0.05f, 0.2f)] private float _boosterBand = 0.1f;
         [SerializeField, Range(0f, 0.1f)] private float _sideMargin = 0.03f;
         [Tooltip("Плитка не крупнее этой доли ширины безопасной зоны (маленькие уровни).")]
         [SerializeField, Range(0.1f, 0.3f)] private float _maxTileWidthShare = 0.24f;
@@ -61,6 +63,7 @@ namespace TileMatch.Game
         public float TapLiftScale => _tapLiftScale;
         public float HudBand => _hudBand;
         public float TrayBand => _trayBand;
+        public float BoosterBand => _boosterBand;
         public float SideMargin => _sideMargin;
         public float MaxTileWidthShare => _maxTileWidthShare;
         public Color Background => _background;

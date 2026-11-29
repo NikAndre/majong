@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "NewYear",
-  "revision": 1,
+  "revision": 2,
   "title": { "ru": "Новый год" },
   "palette": {
     "primary": "#C8102E",
@@ -27,7 +27,7 @@
     { "id": "sparkler", "hue": "gold" },
     { "id": "light_bulb", "hue": "gold" },
     { "id": "sled", "hue": "gold" },
-    { "id": "cocoa_mug", "hue": "gold" },
+    { "id": "cocoa_mug", "hue": "brown" },
     { "id": "christmas_tree", "hue": "green" },
     { "id": "wreath", "hue": "green" },
     { "id": "gift", "hue": "green" },

@@ -229,5 +229,11 @@ namespace TileMatch.Core.Levels
         /// </summary>
         public bool SatisfiesCannotLoseLemma =>
             Kinds.Count <= 3 && (Requires & ~(Mechanic.Ice | Mechanic.Hidden | Mechanic.Order)) == 0;
+
+        /// <summary>
+        /// Можно ли предлагать «Перемешать» и «Подсказку» (§2.2): на уровне с cannotLose — только при выполненной лемме,
+        /// иначе гарантия «проиграть нельзя» не покрывает эти бустеры.
+        /// </summary>
+        public bool AllowsShuffleAndHint => !CannotLose || SatisfiesCannotLoseLemma;
     }
 }

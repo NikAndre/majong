@@ -21,7 +21,7 @@
   "cracker":        { "job": "16d27ecc-dea3-4165-8ce4-890cf44f7766", "index": 2 },
   "clock":          { "job": "71ce3d14-639d-45ae-8ae9-753fed616b0f", "index": 0 },
   "light_bulb":     { "job": "b7d89320-ee86-4bc0-8e4c-75b808422be0", "index": 2 },
-  "icicle":         { "job": "fd16bc57-a8bf-494d-85c1-544635de43ef", "index": 1 },
+  "icicle":         { "job": "e9e65b25-cfd0-4226-b6c5-1b55b14828a3", "index": 0 },
   "skates":         { "job": "94e6bbd4-e81d-4828-911f-bf0097547b59", "index": 2 },
-  "cocoa_mug":      { "job": "b1da577b-c1ef-4563-8e67-5b16371b237a", "index": 3 }
+  "cocoa_mug":      { "job": "bf442118-f92d-4a38-b792-b5efe2427fba", "index": 0 }
 }

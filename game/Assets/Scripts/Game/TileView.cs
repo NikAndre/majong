@@ -232,6 +232,28 @@ namespace TileMatch.Game
             Lift(1.08f, 0.15f);
         }
 
+        /// <summary>«Отмена» разбития льда: лёд возвращается.</summary>
+        public void ShowIce()
+        {
+            _ice.enabled = true;
+            Lift(1.06f, 0.15f);
+        }
+
+        /// <summary>
+        /// «Перемешать»: у плитки новый вид. Лицевая плитка переворачивается и показывает новую иконку;
+        /// «?» рубашкой вверх остаётся рубашкой (новый вид запоминается до переворота).
+        /// </summary>
+        public void ChangeKind(Sprite icon, Color color, float scale, float duration)
+        {
+            _iconSprite = icon;
+            _kindColor = color;
+            _iconScale = scale;
+            if (!_faceDown) FlipFaceUp(duration);
+        }
+
+        /// <summary>Иконка, которую сейчас показывает плитка (для тестов).</summary>
+        public Sprite ShownIcon => _faceDown ? null : _iconSprite;
+
         public void HideLock()
         {
             _lock.enabled = false;

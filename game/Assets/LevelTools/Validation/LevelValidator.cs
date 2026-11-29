@@ -129,12 +129,16 @@ namespace TileMatch.LevelTools.Validation
             }
         }
 
+        /// <summary>Нижняя граница видов для уровней разгона (§12.2, п. 5, решение владельца 29.11).</summary>
+        public const int RampUpMinKinds = 5;
+
         private static void CheckKindCount(LevelDefinition level, LevelReport report)
         {
             int count = level.Kinds.Count;
             bool exempt = level.Tutorial != null || level.CannotLose;
-            if (!exempt && (count < 8 || count > 15))
-                report.Error("5", $"kinds.count = {count}, нужно 8–15 (меньше — только tutorial или cannotLose)");
+            // 5–7 видов допустимы только уровням разгона — их положение проверяет LevelSetValidator.
+            if (!exempt && (count < RampUpMinKinds || count > 15))
+                report.Error("5", $"kinds.count = {count}, нужно 8–15 (5–7 — только уровни разгона после обучения; меньше — tutorial или cannotLose)");
         }
 
         private static void CheckBounds(Board board, LevelReport report, ValidatorOptions options)

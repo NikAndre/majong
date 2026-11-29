@@ -17,6 +17,10 @@ namespace TileMatch.Game
         public float SlotStep;
         public Vector2 TrayCenter;
         public Rect TrayPanel;
+        /// <summary>Центр ряда буфера второго шанса (3 места над лотком).</summary>
+        public Vector2 BufferCenter;
+        /// <summary>Полоса панели бустеров внизу безопасной зоны, доля высоты экрана (для uGUI).</summary>
+        public float BoosterBandScreenShare;
 
         public static ScreenLayout Compute(Camera camera, Rect safeAreaPx, ViewSettings s,
             int widthHalves, int heightHalves, int layerCount, int trayCapacity)
@@ -29,19 +33,23 @@ namespace TileMatch.Game
 
             var layout = new ScreenLayout();
 
-            // Лоток: место под 7 (8 с «+1 слот») мест по ширине, не выше доли полосы лотка.
+            // Снизу вверх: панель бустеров, лоток, ряд буфера второго шанса, поле, полоса HUD.
+            float boosterBandH = safeH * s.BoosterBand;
+            layout.BoosterBandScreenShare = s.BoosterBand;
+            // Лоток: шаг мест считается на 8 мест («+1 слот»), чтобы раскладка не прыгала при расширении.
             float trayBandH = safeH * s.TrayBand;
             float slotsWidth = safeW - 2f * margin;
-            layout.SlotStep = Mathf.Min(slotsWidth / (trayCapacity + 0.4f), trayBandH * 0.62f);
+            layout.SlotStep = Mathf.Min(slotsWidth / (GameStateMaxTray + 0.4f), trayBandH * 0.62f);
             layout.SlotSize = layout.SlotStep * 0.92f;
-            layout.TrayCenter = new Vector2((min.x + max.x) * 0.5f, min.y + trayBandH * 0.5f);
+            layout.TrayCenter = new Vector2((min.x + max.x) * 0.5f, min.y + boosterBandH + trayBandH * 0.5f);
+            layout.BufferCenter = new Vector2(layout.TrayCenter.x, layout.TrayCenter.y + layout.SlotStep * 1.25f);
             float panelW = layout.SlotStep * (trayCapacity + 0.4f);
             float panelH = layout.SlotStep * 1.3f;
             layout.TrayPanel = new Rect(layout.TrayCenter.x - panelW * 0.5f, layout.TrayCenter.y - panelH * 0.5f, panelW, panelH);
 
             // Поле.
             float areaTop = max.y - safeH * s.HudBand;
-            float areaBottom = min.y + trayBandH + layout.SlotStep * 0.3f;
+            float areaBottom = layout.BufferCenter.y + layout.SlotStep * 0.65f;
             float areaLeft = min.x + margin;
             float areaRight = max.x - margin;
             float areaW = areaRight - areaLeft;
@@ -74,6 +82,12 @@ namespace TileMatch.Game
                 Origin.y - (y * 0.5f + 0.5f) * TileSize + z * LayerOffset.y,
                 0f);
         }
+
+        private const int GameStateMaxTray = TileMatch.Core.Rules.GameState.MaxTrayCapacity;
+
+        /// <summary>Центр места буфера (0..2).</summary>
+        public Vector3 BufferSlotCenter(int slot) =>
+            new Vector3(BufferCenter.x + (slot - (TileMatch.Core.Rules.GameState.BufferCapacity - 1) * 0.5f) * SlotStep, BufferCenter.y, 0f);
 
         public Vector3 SlotCenter(int slot, int capacity)
         {

@@ -125,6 +125,8 @@ namespace TileMatch.Game.Tests
                     taps++;
                     yield return null;
                 }
+                // Переполнение: отображение ждёт решения игрока (экран спасения в PrototypeApp), здесь — отказ.
+                if (s.Status == GameStatus.Overflow) _presenter.DeclineRescue();
                 Assert.That(s.Status, Is.EqualTo(GameStatus.Won).Or.EqualTo(GameStatus.Lost), file);
                 Assert.That(_finished, Is.EqualTo(s.Status), file + ": отображение получило конец партии");
                 TestContext.WriteLine($"{Path.GetFileName(file)}: {s.Status} за {taps} тапов");

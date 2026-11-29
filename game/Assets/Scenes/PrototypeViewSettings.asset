@@ -25,7 +25,7 @@ MonoBehaviour:
   _shadowOffset: {x: 0.035, y: -0.05}
   _tapLiftScale: 1.1
   _hudBand: 0.08
-  _trayBand: 0.15
+  _trayBand: 0.12
   _sideMargin: 0.03
   _maxTileWidthShare: 0.24
   _background: {r: 0.16, g: 0.27, b: 0.33, a: 1}

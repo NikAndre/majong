@@ -67,6 +67,7 @@ namespace TileMatch.LevelTools.Validation
                 seq.Sort((a, b) => a.Number.CompareTo(b.Number));
                 CheckNumbering(pair.Key, seq, issues);
                 CheckFirstLevels(pair.Key, seq, issues);
+                CheckRampUpKinds(pair.Key, seq, issues);
                 CheckSaw(pair.Key, seq, issues, releaseMode);
                 CheckMechanicIntroduction(pair.Key, seq, issues);
             }
@@ -108,6 +109,32 @@ namespace TileMatch.LevelTools.Validation
             }
         }
 
+
+        public const int RampUpLevels = 3;
+
+        // п. 5, часть набора (решение владельца 29.11): 5–7 видов — только у RampUpLevels уровней сразу после
+        // обучающих уровней в начале последовательности.
+        private static void CheckRampUpKinds(string sequence, List<LevelReport> seq, List<SetIssue> issues)
+        {
+            int tutorialEnd = 0;
+            for (int i = 0; i < seq.Count; i++)
+            {
+                LevelReport r = seq[i];
+                if (r.Level == null || r.Level.Tutorial == null || r.Number != tutorialEnd + 1) break;
+                tutorialEnd = r.Number;
+            }
+            for (int i = 0; i < seq.Count; i++)
+            {
+                LevelReport r = seq[i];
+                if (r.Level == null || r.Level.Tutorial != null || r.Level.CannotLose) continue;
+                int kinds = r.Level.Kinds.Count;
+                if (kinds >= 8) continue;
+                bool rampUp = r.Number > tutorialEnd && r.Number <= tutorialEnd + RampUpLevels;
+                if (!rampUp)
+                    issues.Add(new SetIssue("5", true, r.Id,
+                        $"{kinds} видов у уровня {r.Number}: 5–7 можно только уровням разгона {tutorialEnd + 1}–{tutorialEnd + RampUpLevels}"));
+            }
+        }
         // п. 19 (решение владельца 28.11, было «первые 10»): обучающие уровни в начале последовательности
         // (подряд с номера 1) — cannotLose; у уровня без tutorial cannotLose — ошибка.
         private static void CheckFirstLevels(string sequence, List<LevelReport> seq, List<SetIssue> issues)

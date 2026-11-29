@@ -525,6 +525,22 @@ namespace TileMatch.Core.Tests
             Assert.That(r.Issues[0].Code, Is.EqualTo(LevelIssueCode.TutorialStepNotAccessible));
         }
 
+        // ------------------------------------------------------------ лемма §2.2 для «Перемешать» и «Подсказки»
+
+        [Test]
+        public void ShuffleAndHint_NotOffered_OnCannotLoseWithoutLemma()
+        {
+            var tiles = new List<string>();
+            for (int i = 0; i < 12; i++) tiles.Add(TestLevels.Tile((i % 6) * 2, (i / 6) * 2, 0, i % 4));
+            LevelDefinition fourKinds = TestLevels.ParseOnly(TestLevels.Level(4, tiles, null, "\"cannotLose\": true"));
+            Assert.That(fourKinds.CannotLose, Is.True);
+            Assert.That(fourKinds.SatisfiesCannotLoseLemma, Is.False);
+            Assert.That(fourKinds.AllowsShuffleAndHint, Is.False);
+
+            Assert.That(TestLevels.LoadExample(TestLevels.Example01).AllowsShuffleAndHint, Is.True, "cannotLose с леммой (3 вида)");
+            Assert.That(TestLevels.LoadExample(TestLevels.Example02).AllowsShuffleAndHint, Is.True, "обычный уровень");
+        }
+
         // ------------------------------------------------------------ общий уровень в обход валидатора
 
         internal static string GameRulesTestsDeadlockJson() => TestLevels.Level(2, new[]
